@@ -10,7 +10,7 @@ export interface LocalAIConfig {
 }
 
 export const DEFAULT_AI_BASE_URL = "https://www.myai168.com/nccu/api/anthropic";
-export const DEFAULT_AI_MODEL = "claude-sonnet-4-20250514";
+export const DEFAULT_AI_MODEL = "claude-haiku-4-5";
 
 export const INITIAL_PROGRESS: GameProgress = {
   highScores: {},
