@@ -24,7 +24,7 @@ npm run dev
    ```env
    ANTHROPIC_BASE_URL=https://www.myai168.com/nccu/api/anthropic
    ANTHROPIC_API_KEY=你的_API_KEY
-   ANTHROPIC_MODEL=claude-sonnet-4-20250514
+   ANTHROPIC_MODEL=claude-haiku-4-5
    ```
    儲存後重啟 `npm run dev`。
 2. **直接在網頁介面貼上**：
