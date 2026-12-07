@@ -4,10 +4,7 @@ import { getLevelSpec } from "@/data/curriculum";
 
 const DEFAULT_BASE_URL = "https://www.myai168.com/nccu/api/anthropic";
 const FALLBACK_MODELS = [
-  "claude-sonnet-4-20250514",
-  "claude-3-7-sonnet-20250219",
-  "claude-3-5-sonnet-20241022",
-  "claude-3-5-haiku-20241022",
+  "claude-haiku-4-5",
 ];
 
 function normalizeBaseUrl(rawUrl?: string): string {
