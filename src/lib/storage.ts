@@ -1,4 +1,5 @@
 import { GameProgress } from "@/types/game";
+import { translate, type Language } from "@/lib/localization";
 
 const STORAGE_KEY = "baigujing_v3_progress";
 const AI_CONFIG_KEY = "baigujing_v3_ai_config";
@@ -95,7 +96,8 @@ export function computeStockPrice(progress: GameProgress): number {
   return total;
 }
 
-export function formatRelativeTime(isoString: string): string {
+export function formatRelativeTime(isoString: string, language: Language = "zh-Hant"): string {
+  const t = (key: string, ...values: number[]) => translate(language, key, ...values);
   try {
     const added = new Date(isoString);
     const now = new Date();
@@ -104,11 +106,11 @@ export function formatRelativeTime(isoString: string): string {
     const diffDays = Math.round(
       (startOfToday.getTime() - startOfAdded.getTime()) / (1000 * 60 * 60 * 24)
     );
-    if (diffDays <= 0) return "今天";
-    if (diffDays === 1) return "1 天前";
-    return `${diffDays} 天前`;
+    if (diffDays <= 0) return t("今天");
+    if (diffDays === 1) return t("1 天前");
+    return t("{0} 天前", diffDays);
   } catch {
-    return "今天";
+    return t("今天");
   }
 }
 

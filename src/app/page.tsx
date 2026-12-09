@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "@/components/LanguageProvider";
 import React, { useEffect, useState } from "react";
 import { getQuestionById, getQuestionsByLevel } from "@/data/curriculum";
 import {
@@ -14,7 +15,9 @@ import {
 } from "@/lib/storage";
 import { GameProgress, QuizQuestion } from "@/types/game";
 import { HomeView } from "@/components/HomeView";
+import { AIBookmarksView } from "@/components/AIBookmarksView";
 import { MapView } from "@/components/MapView";
+import { useOnline } from "@/components/PwaControls";
 import {
   ClosingSummaryView,
   QuestionRunRecord,
@@ -46,9 +49,12 @@ type AppScreen =
       priceAfter: number;
     }
   | { kind: "wrong-log" }
+  | { kind: "ai-bookmarks" }
   | { kind: "wrong-review"; questionId: string };
 
 export default function BaiGuJingApp() {
+  const { t } = useLanguage();
+  const online = useOnline();
   const [hydrated, setHydrated] = useState(false);
   const [progress, setProgress] = useState<GameProgress>(INITIAL_PROGRESS);
   const [demoMode, setDemoMode] = useState(false);
@@ -69,18 +75,27 @@ export default function BaiGuJingApp() {
 
     const aiCfg = loadLocalAIConfig();
     setLocalHasKey(Boolean(aiCfg.apiKey));
+    setHydrated(true);
+  }, []);
 
-    fetch("/api/ai")
+  useEffect(() => {
+    if (!online) return;
+    const controller = new AbortController();
+    fetch("/api/ai", { signal: controller.signal })
       .then((r) => r.json())
       .then((data) => {
-        if (data?.configuredInEnv) setEnvAIConfigured(true);
+        setEnvAIConfigured(Boolean(data?.configuredInEnv));
       })
       .catch(() => {
         // ignore
       });
 
-    setHydrated(true);
-  }, []);
+    return () => controller.abort();
+  }, [online]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [screen]);
 
   function updateAndPersist(updater: (prev: GameProgress) => GameProgress) {
     setProgress((prev) => {
@@ -197,7 +212,7 @@ export default function BaiGuJingApp() {
     return (
       <div
         style={{
-          minHeight: "100vh",
+          minHeight: "var(--screen-height)",
           backgroundColor: "var(--paper)",
         }}
       />
@@ -284,15 +299,17 @@ export default function BaiGuJingApp() {
     }
   }
 
-  const activeNavTab: "home" | "map" | "wrong" =
+  const activeNavTab =
     screen.kind === "home"
       ? "home"
       : screen.kind === "wrong-log"
         ? "wrong"
-        : "map";
+        : screen.kind === "ai-bookmarks"
+          ? "bookmarks"
+          : "map";
 
   return (
-    <div style={{ minHeight: "100vh", backgroundColor: "var(--paper)" }}>
+    <div style={{ minHeight: "var(--screen-height)", backgroundColor: "var(--paper)" }}>
       <TopHeader
         activeTab={activeNavTab}
         demoMode={demoMode}
@@ -300,6 +317,7 @@ export default function BaiGuJingApp() {
         onNavigate={(tab) => {
           if (tab === "home") setScreen({ kind: "home" });
           else if (tab === "wrong") setScreen({ kind: "wrong-log" });
+          else if (tab === "bookmarks") setScreen({ kind: "ai-bookmarks" });
           else setScreen({ kind: "map", openIntroLevel: null });
         }}
         onOpenAISettings={() => setShowAISettings(true)}
@@ -361,6 +379,10 @@ export default function BaiGuJingApp() {
         />
       )}
 
+      {screen.kind === "ai-bookmarks" && (
+        <AIBookmarksView onGoMap={() => setScreen({ kind: "map", openIntroLevel: null })} />
+      )}
+
       {/* 02b Reset Progress Confirmation Modal (480px) */}
       {showResetModal && (
         <div
@@ -377,7 +399,7 @@ export default function BaiGuJingApp() {
           onClick={() => setShowResetModal(false)}
         >
           <div
-            className="anim-fade"
+            className="anim-fade scrollable-dialog"
             onClick={(e) => e.stopPropagation()}
             style={{
               width: "100%",
@@ -386,7 +408,7 @@ export default function BaiGuJingApp() {
               border: "1.5px solid var(--ink)",
               borderRadius: 6,
               boxShadow: "var(--shadow-modal)",
-              padding: "28px 32px",
+              padding: "24px var(--panel-gutter)",
               display: "flex",
               flexDirection: "column",
               gap: 12,
@@ -400,16 +422,16 @@ export default function BaiGuJingApp() {
                 color: "var(--ink)",
               }}
             >
-              要重置所有進度嗎？
+              {t("要重置所有進度嗎？")}
             </h3>
             <p style={{ fontSize: 15, color: "var(--muted)", lineHeight: 1.55 }}>
-              學習股價、通關紀錄和錯題紀錄都會清空，所有關卡回到只有 L1
-              可以玩。這個動作無法復原。
+              {t("學習股價、通關紀錄和錯題紀錄都會清空，所有關卡回到只有 L1 可以玩。這個動作無法復原。")}
             </p>
             <div
               style={{
                 display: "flex",
                 justifyContent: "flex-end",
+                flexWrap: "wrap",
                 gap: 12,
                 marginTop: 8,
               }}
@@ -424,14 +446,14 @@ export default function BaiGuJingApp() {
                 }}
                 className="v3-btn v3-btn--secondary v3-btn--default"
               >
-                確認重置
+                {t("確認重置")}
               </button>
               <button
                 type="button"
                 onClick={() => setShowResetModal(false)}
                 className="v3-btn v3-btn--primary v3-btn--default"
               >
-                取消
+                {t("取消")}
               </button>
             </div>
           </div>

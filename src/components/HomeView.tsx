@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "@/components/LanguageProvider";
 import React from "react";
 import { GameProgress } from "@/types/game";
 import { CandleK, Mascot } from "./SharedPrimitives";
@@ -13,9 +14,10 @@ export function HomeView({
   demoMode: boolean;
   onStartGame: (openLevelIntro?: 1 | 2 | 3 | 4 | 5) => void;
 }) {
+  const { t } = useLanguage();
   const clearedCount = progress.clearedLevels.length;
   const nextLevel = Math.min(5, clearedCount + 1) as 1 | 2 | 3 | 4 | 5;
-  const primaryCtaLabel = clearedCount === 0 ? "開始第一關" : `繼續挑戰 L${nextLevel}`;
+  const primaryCtaLabel = clearedCount === 0 ? t("開始第一關") : t("繼續挑戰 L{0}", nextLevel);
 
   function getPreviewStatus(lvl: 1 | 2 | 3 | 4 | 5): "Cleared" | "Current" | "Locked" {
     if (progress.clearedLevels.includes(lvl)) return "Cleared";
@@ -29,10 +31,11 @@ export function HomeView({
     <div style={{ width: "100%", backgroundColor: "var(--paper)" }}>
       {/* Hero Section (First Fold) */}
       <section
+        className="home-hero"
         style={{
           maxWidth: 1280,
           margin: "0 auto",
-          padding: "48px 80px 64px",
+          padding: "48px var(--wide-gutter) 64px",
           display: "flex",
           gap: 56,
           alignItems: "flex-start",
@@ -43,7 +46,7 @@ export function HomeView({
         }}
       >
         {/* Left Hero Copy */}
-        <div
+        <div className="hero-copy"
           style={{
             flex: "1 1 460px",
             maxWidth: 544,
@@ -61,22 +64,22 @@ export function HomeView({
               color: "var(--muted)",
             }}
           >
-            AI × 股市學習遊戲 ・ 給完全新手
+            {t("AI × 股市學習遊戲 ・ 給完全新手")}
           </p>
 
           <h1
             style={{
               fontFamily: "var(--font-huninn)",
               fontWeight: 400,
-              fontSize: 76,
+              fontSize: "var(--hero-heading-size, clamp(46px, 8vw, 76px))",
               lineHeight: 1.18,
               color: "var(--ink)",
               letterSpacing: "-0.01em",
             }}
           >
-            用闖關，
+            {t("用闖關，")}
             <br />
-            看懂股市
+            {t("看懂股市")}
           </h1>
 
           <p
@@ -86,9 +89,9 @@ export function HomeView({
               color: "var(--muted)",
             }}
           >
-            5 個關卡，從「股票是什麼」一路到讀懂投顧報告！
+            {t("5 個關卡，從「股票是什麼」一路到讀懂投顧報告！")}
             <br />
-            每題答完立刻看解析，答錯的題目自動收進錯題紀錄
+            {t("每題答完立刻看解析，答錯的題目自動收進錯題紀錄")}
           </p>
 
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 4 }}>
@@ -103,33 +106,34 @@ export function HomeView({
               href="#how-to-play"
               className="v3-btn v3-btn--secondary v3-btn--default"
             >
-              看看怎麼玩
+              {t("看看怎麼玩")}
             </a>
           </div>
 
-          <div style={{ flex: 1, minHeight: 48 }} />
+          <div className="hero-spacer" />
 
           {/* 01 / 02 / 03 Highlights */}
           <div>
             {[
               {
                 num: "01",
-                title: "五關循序解鎖",
-                desc: "每關 5 題，拿到 80 分就解鎖下一關",
+                title: t("五關循序解鎖"),
+                desc: t("每關 5 題，拿到 80 分就解鎖下一關"),
               },
               {
                 num: "02",
-                title: "每題即時解析",
-                desc: "答完馬上知道為什麼，不用等到最後",
+                title: t("每題即時解析"),
+                desc: t("答完馬上知道為什麼，不用等到最後"),
               },
               {
                 num: "03",
-                title: "錯題自動收錄",
-                desc: "答錯的題目進錯題紀錄，答對就標記已複習",
+                title: t("錯題自動收錄"),
+                desc: t("答錯的題目進錯題紀錄，答對就標記已複習"),
               },
             ].map((item) => (
               <div
                 key={item.num}
+                className="hero-feature"
                 style={{
                   borderTop: "1px solid var(--line)",
                   padding: "12px 0",
@@ -167,10 +171,10 @@ export function HomeView({
         </div>
 
         {/* Right Path Preview + Mascot 小白 */}
-        <div
+        <div className="hero-preview"
           style={{
-            width: 520,
-            height: 600,
+            width: "min(100%, 520px)",
+            aspectRatio: "520 / 600",
             position: "relative",
             flexShrink: 0,
           }}
@@ -181,8 +185,8 @@ export function HomeView({
               style={{
                 position: "absolute",
                 left: 0,
-                top: topY,
-                width: 520,
+                top: `${(topY / 600) * 100}%`,
+                width: "100%",
                 height: 1,
                 backgroundColor: "var(--line)",
               }}
@@ -196,8 +200,8 @@ export function HomeView({
               position: "absolute",
               left: 0,
               top: 0,
-              width: 520,
-              height: 560,
+              width: "100%",
+              height: "auto",
               pointerEvents: "none",
             }}
           />
@@ -205,8 +209,8 @@ export function HomeView({
           <div
             style={{
               position: "absolute",
-              left: 250,
-              top: 52,
+              right: "14%",
+              top: "8%",
               transform: "rotate(-4deg)",
             }}
           >
@@ -217,7 +221,7 @@ export function HomeView({
                 color: "var(--red)",
               }}
             >
-              5 關，一路漲上去！
+              {t("5 關，一路漲上去！")}
             </span>
           </div>
 
@@ -243,7 +247,7 @@ export function HomeView({
                 type="button"
                 onClick={() => onStartGame(st === "Locked" ? undefined : lvl)}
                 className={cls}
-                style={{ position: "absolute", left, top }}
+                style={{ position: "absolute", left: `calc((100% - var(--hero-tag-size)) * ${left / 452})`, top: `${top / 6}%` }}
               >
                 L{lvl}
               </button>
@@ -254,11 +258,11 @@ export function HomeView({
           <div
             style={{
               position: "absolute",
-              right: -12,
-              bottom: -24,
+              right: 0,
+              bottom: 0,
             }}
           >
-            <Mascot size={220} rotateDeg={8} />
+            <Mascot size="clamp(130px, 34vw, 220px)" rotateDeg={8} />
           </div>
         </div>
       </section>
@@ -275,7 +279,7 @@ export function HomeView({
           style={{
             maxWidth: 1280,
             margin: "0 auto",
-            padding: "72px 80px 84px",
+            padding: "clamp(40px, 6vw, 72px) var(--wide-gutter) clamp(48px, 7vw, 84px)",
             display: "flex",
             flexDirection: "column",
             gap: 40,
@@ -296,11 +300,11 @@ export function HomeView({
               style={{
                 fontFamily: "var(--font-huninn)",
                 fontWeight: 400,
-                fontSize: 44,
+                fontSize: "clamp(30px, 5vw, 44px)",
                 color: "var(--ink)",
               }}
             >
-              怎麼玩？四個步驟就上手
+              {t("怎麼玩？四個步驟就上手")}
             </h2>
           </div>
 
@@ -308,7 +312,7 @@ export function HomeView({
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
               gap: 24,
               width: "100%",
             }}
@@ -331,7 +335,7 @@ export function HomeView({
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
                   <div>
-                    <p style={{ fontSize: 10, color: "var(--muted)" }}>你的學習股價</p>
+                    <p style={{ fontSize: 10, color: "var(--muted)" }}>{t("你的學習股價")}</p>
                     <p
                       style={{
                         fontFamily: "var(--font-display)",
@@ -344,7 +348,7 @@ export function HomeView({
                     </p>
                   </div>
                   <span style={{ fontFamily: "var(--font-huninn)", fontSize: 12, color: "var(--red)" }}>
-                    現在在這裡 ↓
+                    {t("現在在這裡 ↓")}
                   </span>
                 </div>
                 <div style={{ display: "flex", alignItems: "flex-end", gap: 10, justifyContent: "space-between" }}>
@@ -416,10 +420,10 @@ export function HomeView({
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <span style={{ fontFamily: "var(--font-mono)", fontWeight: 700, fontSize: 14 }}>01</span>
-                <span style={{ fontWeight: 700, fontSize: 18 }}>選關卡</span>
+                <span style={{ fontWeight: 700, fontSize: 18 }}>{t("選關卡")}</span>
               </div>
               <p style={{ fontSize: 14, color: "var(--muted)" }}>
-                從 L1 開始，通關才會解鎖下一關
+                {t("從 L1 開始，通關才會解鎖下一關")}
               </p>
             </div>
 
@@ -438,7 +442,7 @@ export function HomeView({
                 }}
               >
                 <p style={{ fontFamily: "var(--font-huninn)", fontSize: 13 }}>
-                  Q2 下列何者最能說明「股票」？
+                  {t("Q1 購買一家公司的股票，代表什麼意思？")}
                 </p>
                 <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                   <div
@@ -450,7 +454,7 @@ export function HomeView({
                       fontSize: 11,
                     }}
                   >
-                    A 向公司借錢的憑證
+                    {t("A 借錢給這家公司")}
                   </div>
                   <div
                     style={{
@@ -463,7 +467,7 @@ export function HomeView({
                       fontWeight: 700,
                     }}
                   >
-                    B 持有公司部分所有權的憑證
+                    {t("B 擁有這家公司的一部分所有權")}
                   </div>
                   <div
                     style={{
@@ -474,16 +478,16 @@ export function HomeView({
                       fontSize: 11,
                     }}
                   >
-                    C 銀行存款的一種
+                    {t("C 成為這家公司的員工")}
                   </div>
                 </div>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <span style={{ fontFamily: "var(--font-mono)", fontWeight: 700, fontSize: 14 }}>02</span>
-                <span style={{ fontWeight: 700, fontSize: 18 }}>答題</span>
+                <span style={{ fontWeight: 700, fontSize: 18 }}>{t("答題")}</span>
               </div>
               <p style={{ fontSize: 14, color: "var(--muted)" }}>
-                每關 5 題四選一，看不懂的詞點底線看白話解釋
+                {t("每關 5 題四選一，看不懂的詞點底線看白話解釋")}
               </p>
             </div>
 
@@ -513,7 +517,7 @@ export function HomeView({
                       fontWeight: 700,
                     }}
                   >
-                    B 持有公司部分所有權 ✓
+                    {t("B 擁有這家公司的一部分所有權 ✓")}
                   </div>
                   <div
                     style={{
@@ -526,7 +530,7 @@ export function HomeView({
                       textDecoration: "line-through",
                     }}
                   >
-                    A 向公司借錢的憑證
+                    {t("A 借錢給這家公司")}
                   </div>
                 </div>
                 <div
@@ -541,16 +545,16 @@ export function HomeView({
                 >
                   <Mascot size={24} />
                   <span style={{ fontSize: 11, fontWeight: 700, color: "var(--slate-dark)" }}>
-                    這題先套牢，答對就解套
+                    {t("這題先套牢，答對就解套")}
                   </span>
                 </div>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <span style={{ fontFamily: "var(--font-mono)", fontWeight: 700, fontSize: 14 }}>03</span>
-                <span style={{ fontWeight: 700, fontSize: 18 }}>看解析</span>
+                <span style={{ fontWeight: 700, fontSize: 18 }}>{t("看解析")}</span>
               </div>
               <p style={{ fontSize: 14, color: "var(--muted)" }}>
-                每題答完立刻揭曉，答錯的題目先套牢在錯題紀錄
+                {t("每題答完立刻揭曉，答錯的題目先套牢在錯題紀錄")}
               </p>
             </div>
 
@@ -569,7 +573,7 @@ export function HomeView({
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontFamily: "var(--font-huninn)", fontSize: 15 }}>錯題紀錄</span>
+                  <span style={{ fontFamily: "var(--font-huninn)", fontSize: 15 }}>{t("錯題紀錄")}</span>
                   <span
                     style={{
                       fontSize: 10,
@@ -580,7 +584,7 @@ export function HomeView({
                       fontWeight: 700,
                     }}
                   >
-                    待複習
+                    {t("待複習")}
                   </span>
                 </div>
                 <div
@@ -593,7 +597,7 @@ export function HomeView({
                     fontSize: 11,
                   }}
                 >
-                  <span>L1 股票代表的意義？</span>
+                  <span>{t("L1 股票代表的意義？")}</span>
                   <span
                     style={{
                       border: "1px solid var(--slate)",
@@ -603,7 +607,7 @@ export function HomeView({
                       fontSize: 10,
                     }}
                   >
-                    待複習
+                    {t("待複習")}
                   </span>
                 </div>
                 <div
@@ -617,7 +621,7 @@ export function HomeView({
                     color: "var(--muted)",
                   }}
                 >
-                  <span>L2 K 線紅色代表？</span>
+                  <span>{t("L2 綠 K 線代表什麼？")}</span>
                   <span
                     style={{
                       border: "1px solid var(--red)",
@@ -628,16 +632,16 @@ export function HomeView({
                       fontWeight: 700,
                     }}
                   >
-                    ✓ 已複習
+                    {t("✓ 已複習")}
                   </span>
                 </div>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <span style={{ fontFamily: "var(--font-mono)", fontWeight: 700, fontSize: 14 }}>04</span>
-                <span style={{ fontWeight: 700, fontSize: 18 }}>複習錯題</span>
+                <span style={{ fontWeight: 700, fontSize: 18 }}>{t("複習錯題")}</span>
               </div>
               <p style={{ fontSize: 14, color: "var(--muted)" }}>
-                錯題再答對一次，就標記為已複習
+                {t("錯題再答對一次，就標記為已複習")}
               </p>
             </div>
           </div>
@@ -646,21 +650,21 @@ export function HomeView({
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))",
               gap: 56,
               marginTop: 8,
             }}
           >
             {/* Left: Rules Table */}
             <div>
-              <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 8 }}>規則</h3>
+              <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 8 }}>{t("規則")}</h3>
               {[
-                ["關卡", "5 關，循序解鎖"],
-                ["每關題數", "5 題，四選一"],
-                ["計分", "每題 20 分"],
-                ["通關門檻", "80 分"],
-                ["沒通過", "可以重新挑戰"],
-                ["中途離開", "不保留這次的進度"],
+                [t("關卡"), t("5 關，循序解鎖")],
+                [t("每關題數"), t("5 題，四選一")],
+                [t("計分"), t("每題 20 分")],
+                [t("通關門檻"), t("80 分")],
+                [t("沒通過"), t("可以重新挑戰")],
+                [t("中途離開"), t("不保留這次的進度")],
               ].map(([k, v]) => (
                 <div
                   key={k}
@@ -680,7 +684,7 @@ export function HomeView({
 
             {/* Right: K-bar Legend */}
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              <h3 style={{ fontSize: 18, fontWeight: 700 }}>看懂 K 棒進度</h3>
+              <h3 style={{ fontSize: 18, fontWeight: 700 }}>{t("看懂 K 棒進度")}</h3>
 
               <div
                 style={{
@@ -694,9 +698,9 @@ export function HomeView({
                 <CandleK status="Up" scale={1.4} />
                 <div>
                   <p style={{ fontWeight: 700, fontSize: 17, color: "var(--red)" }}>
-                    答對＝紅 K
+                    {t("答對＝紅 K")}
                   </p>
-                  <p style={{ fontSize: 14, color: "var(--muted)" }}>學習股價 +20</p>
+                  <p style={{ fontSize: 14, color: "var(--muted)" }}>{t("學習股價 +20")}</p>
                 </div>
               </div>
 
@@ -712,10 +716,10 @@ export function HomeView({
                 <CandleK status="Down" scale={1.4} />
                 <div>
                   <p style={{ fontWeight: 700, fontSize: 17, color: "var(--green)" }}>
-                    答錯＝綠 K
+                    {t("答錯＝綠 K")}
                   </p>
                   <p style={{ fontSize: 14, color: "var(--muted)" }}>
-                    這題會進錯題紀錄
+                    {t("這題會進錯題紀錄")}
                   </p>
                 </div>
               </div>
@@ -733,7 +737,7 @@ export function HomeView({
                     color: "var(--muted)",
                   }}
                 >
-                  台股是「紅漲綠跌」，跟美股剛好相反
+                  {t("台股是「紅漲綠跌」，跟美股剛好相反")}
                 </p>
               </div>
             </div>

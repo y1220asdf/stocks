@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "@/components/LanguageProvider";
 import React, { useState } from "react";
 import {
   ChartVisualSpec,
@@ -11,6 +12,7 @@ import {
  * L2 / L3 Visual Chart Card (V3 Editorial Line Style)
  */
 export function QuestionChartCard({ chart }: { chart: ChartVisualSpec }) {
+  const { t } = useLanguage();
   if (chart.kind === "candle-anatomy") {
     return (
       <div
@@ -37,7 +39,8 @@ export function QuestionChartCard({ chart }: { chart: ChartVisualSpec }) {
             width="280"
             height="156"
             viewBox="0 0 280 156"
-            aria-label="紅 K 棒結構示意圖"
+            aria-label={t("紅 K 棒結構示意圖")}
+            style={{ maxWidth: "100%", height: "auto" }}
           >
             {/* Grid lines */}
             <line x1="20" y1="20" x2="260" y2="20" stroke="#DDD7CC" strokeDasharray="4 3" />
@@ -59,20 +62,20 @@ export function QuestionChartCard({ chart }: { chart: ChartVisualSpec }) {
 
             {/* Annotations */}
             <text x="154" y="24" fill="#6F6A62" fontSize="12.5" fontFamily="monospace">
-              最高價 {chart.high} 元
+              {t("最高價 {0} 元", chart.high)}
             </text>
             <text x="154" y="52" fill="#D7263D" fontSize="13" fontWeight="bold" fontFamily="sans-serif">
-              收盤價 {chart.close} 元 ▲
+              {t("收盤價 {0} 元 ▲", chart.close)}
             </text>
             <text x="154" y="112" fill="#1E1C19" fontSize="13" fontWeight="bold" fontFamily="sans-serif">
-              開盤價 {chart.open} 元
+              {t("開盤價 {0} 元", chart.open)}
             </text>
             <text x="154" y="140" fill="#6F6A62" fontSize="12.5" fontFamily="monospace">
-              最低價 {chart.low} 元
+              {t("最低價 {0} 元", chart.low)}
             </text>
           </svg>
         </div>
-        <p
+        {chart.caption && <p
           style={{
             fontSize: 12,
             color: "var(--muted)",
@@ -82,7 +85,7 @@ export function QuestionChartCard({ chart }: { chart: ChartVisualSpec }) {
           }}
         >
           {chart.caption}
-        </p>
+        </p>}
       </div>
     );
   }
@@ -119,7 +122,7 @@ export function QuestionChartCard({ chart }: { chart: ChartVisualSpec }) {
             {minP.toFixed(0)}
           </text>
           <text x="4" y="132" fontSize="10.5" fill="#6F6A62" fontFamily="sans-serif">
-            量
+            {t("量")}
           </text>
 
           {chart.days.map((d, idx) => {
@@ -208,62 +211,64 @@ export function QuestionChartCard({ chart }: { chart: ChartVisualSpec }) {
         gap: 8,
       }}
     >
-      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13.5 }}>
-        <thead>
-          <tr style={{ borderBottom: "1.5px solid var(--ink)", color: "var(--muted)" }}>
-            <th style={{ textAlign: "left", padding: "6px 8px" }}>公司</th>
-            <th style={{ textAlign: "right", padding: "6px 8px" }}>稅後淨利</th>
-            <th style={{ textAlign: "right", padding: "6px 8px" }}>股東權益（淨值）</th>
-            <th style={{ textAlign: "right", padding: "6px 8px" }}>EPS</th>
-            <th style={{ textAlign: "right", padding: "6px 8px" }}>ROE</th>
-          </tr>
-        </thead>
-        <tbody>
-          {chart.rows.map((r) => (
-            <tr key={r.company} style={{ borderBottom: "1px solid var(--line)" }}>
-              <td style={{ padding: "9px 8px", fontWeight: 700 }}>{r.company}</td>
-              <td
-                style={{
-                  padding: "9px 8px",
-                  textAlign: "right",
-                  fontFamily: "var(--font-mono)",
-                }}
-              >
-                {r.netIncome}
-              </td>
-              <td
-                style={{
-                  padding: "9px 8px",
-                  textAlign: "right",
-                  fontFamily: "var(--font-mono)",
-                }}
-              >
-                {r.equity}
-              </td>
-              <td
-                style={{
-                  padding: "9px 8px",
-                  textAlign: "right",
-                  fontFamily: "var(--font-mono)",
-                }}
-              >
-                {r.eps}
-              </td>
-              <td
-                style={{
-                  padding: "9px 8px",
-                  textAlign: "right",
-                  fontFamily: "var(--font-mono)",
-                  fontWeight: 700,
-                  color: r.roe === "20%" ? "var(--red)" : "var(--ink)",
-                }}
-              >
-                {r.roe}
-              </td>
+      <div className="table-scroll" role="region" aria-label={t("股東權益報酬率比較表，可左右捲動")} tabIndex={0}>
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13.5 }}>
+          <thead>
+            <tr style={{ borderBottom: "1.5px solid var(--ink)", color: "var(--muted)" }}>
+              <th style={{ textAlign: "left", padding: "6px 8px" }}>{t("公司")}</th>
+              <th style={{ textAlign: "right", padding: "6px 8px" }}>{t("稅後淨利")}</th>
+              <th style={{ textAlign: "right", padding: "6px 8px" }}>{t("股東權益（淨值）")}</th>
+              <th style={{ textAlign: "right", padding: "6px 8px" }}>EPS</th>
+              <th style={{ textAlign: "right", padding: "6px 8px" }}>ROE</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {chart.rows.map((r) => (
+              <tr key={r.company} style={{ borderBottom: "1px solid var(--line)" }}>
+                <td style={{ padding: "9px 8px", fontWeight: 700 }}>{r.company}</td>
+                <td
+                  style={{
+                    padding: "9px 8px",
+                    textAlign: "right",
+                    fontFamily: "var(--font-mono)",
+                  }}
+                >
+                  {r.netIncome}
+                </td>
+                <td
+                  style={{
+                    padding: "9px 8px",
+                    textAlign: "right",
+                    fontFamily: "var(--font-mono)",
+                  }}
+                >
+                  {r.equity}
+                </td>
+                <td
+                  style={{
+                    padding: "9px 8px",
+                    textAlign: "right",
+                    fontFamily: "var(--font-mono)",
+                  }}
+                >
+                  {r.eps}
+                </td>
+                <td
+                  style={{
+                    padding: "9px 8px",
+                    textAlign: "right",
+                    fontFamily: "var(--font-mono)",
+                    fontWeight: 700,
+                    color: r.roe === "20%" ? "var(--red)" : "var(--ink)",
+                  }}
+                >
+                  {r.roe}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p style={{ fontSize: 12, color: "var(--muted)" }}>{chart.caption}</p>
     </div>
   );
@@ -282,13 +287,19 @@ export function ReportClippingPane({
   highlight?: ReportHighlight;
   showHighlight: boolean;
 }) {
+  const { t } = useLanguage();
   const [zoomed, setZoomed] = useState(false);
 
-  const isBuy = report.rating.includes("買進");
+  const isBuy = report.rating.includes(t("買進"));
+
+  function highlightClass(target: ReportHighlight) {
+    return showHighlight && highlight === target ? "report-highlight" : undefined;
+  }
 
   function renderReportSheet(inModal = false) {
     return (
       <div
+        className="report-sheet"
         onClick={() => {
           if (!inModal) setZoomed(true);
         }}
@@ -298,7 +309,7 @@ export function ReportClippingPane({
           minHeight: inModal ? 560 : 500,
           backgroundColor: "var(--white)",
           border: "1px solid var(--ink)",
-          padding: inModal ? "26px 30px" : "18px 20px",
+          padding: "clamp(12px, 3vw, 22px)",
           cursor: inModal ? "default" : "zoom-in",
           display: "flex",
           flexDirection: "column",
@@ -308,7 +319,7 @@ export function ReportClippingPane({
         }}
       >
         {/* Top Masthead & Rating Box */}
-        <div
+        <div className="report-masthead"
           style={{
             display: "flex",
             justifyContent: "space-between",
@@ -327,7 +338,7 @@ export function ReportClippingPane({
                 letterSpacing: "0.03em",
               }}
             >
-              個股研究報告 ・ {report.sector}
+              {t("個股研究報告 ・")} {report.sector}
             </p>
             <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 2, flexWrap: "wrap" }}>
               <span
@@ -356,15 +367,16 @@ export function ReportClippingPane({
           </div>
 
           <div
+            className={highlightClass("rating")}
             style={{
               border: "1.5px solid var(--ink)",
               padding: "6px 12px",
               backgroundColor: isBuy ? "#fff7f8" : "#f7f6f2",
               textAlign: "right",
-              minWidth: 155,
+              flexShrink: 0,
             }}
           >
-            <p style={{ fontSize: 11, color: "var(--muted)" }}>投資評等</p>
+            <p style={{ fontSize: 11, color: "var(--muted)" }}>{t("投資評等")}</p>
             <p
               style={{
                 fontSize: 15,
@@ -379,17 +391,18 @@ export function ReportClippingPane({
 
         {/* Price / Target Price Strip */}
         <div
+          className={highlightClass("price-strip")}
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(3, 1fr)",
+            gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
             border: "1px solid var(--line)",
             backgroundColor: "#faf8f3",
             padding: "8px 12px",
             gap: 8,
           }}
         >
-          <div>
-            <p style={{ fontSize: 11, color: "var(--muted)" }}>報告基準股價</p>
+          <div className={highlightClass("price-context")}>
+            <p style={{ fontSize: 11, color: "var(--muted)" }}>{t("報告基準股價")}</p>
             <p
               style={{
                 fontFamily: "var(--font-mono)",
@@ -400,8 +413,8 @@ export function ReportClippingPane({
               {report.currentPrice}
             </p>
           </div>
-          <div>
-            <p style={{ fontSize: 11, color: "var(--muted)" }}>12M 目標價</p>
+          <div className={highlightClass("price-context")}>
+            <p style={{ fontSize: 11, color: "var(--muted)" }}>{t("12M 目標價")}</p>
             <p
               style={{
                 fontFamily: "var(--font-mono)",
@@ -414,7 +427,7 @@ export function ReportClippingPane({
             </p>
           </div>
           <div>
-            <p style={{ fontSize: 11, color: "var(--muted)" }}>潛在空間</p>
+            <p style={{ fontSize: 11, color: "var(--muted)" }}>{t("潛在空間")}</p>
             <p
               style={{
                 fontFamily: "var(--font-mono)",
@@ -429,7 +442,7 @@ export function ReportClippingPane({
         </div>
 
         {/* Headline & Bullet Thesis */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        <div className={highlightClass("thesis")} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           <h4
             style={{
               fontSize: inModal ? 16 : 14.5,
@@ -452,7 +465,12 @@ export function ReportClippingPane({
             }}
           >
             {report.summaryPoints.map((pt, i) => (
-              <li key={i}>{pt}</li>
+              <li key={i} className={
+                i === 0 ? highlightClass("revenue-summary") :
+                  i === report.summaryPoints.length - 1 ? highlightClass("outlook-summary") : undefined
+              }>
+                {pt}
+              </li>
             ))}
           </ul>
         </div>
@@ -460,6 +478,7 @@ export function ReportClippingPane({
         {/* Financial Forecast Table */}
         <div>
           <table
+            className="report-table"
             style={{
               width: "100%",
               borderCollapse: "collapse",
@@ -496,6 +515,7 @@ export function ReportClippingPane({
                   {report.tableHeaders[2]}
                 </th>
                 <th
+                  className={highlightClass("forecast-column")}
                   style={{
                     textAlign: "right",
                     padding: "6px 8px",
@@ -510,6 +530,7 @@ export function ReportClippingPane({
               {report.tableRows.map((row) => (
                 <tr
                   key={row.metric}
+                  className={row.metric.includes(t("毛利率")) ? highlightClass("margin-row") : undefined}
                   style={{ borderBottom: "1px solid var(--line)" }}
                 >
                   <td style={{ padding: "7px 8px", fontWeight: 500 }}>
@@ -534,6 +555,8 @@ export function ReportClippingPane({
                     {row.y2}
                   </td>
                   <td
+                    className={highlightClass("forecast-column") ??
+                      (row.metric.includes("EPS") ? highlightClass("forecast-eps") : undefined)}
                     style={{
                       padding: "7px 8px",
                       textAlign: "right",
@@ -550,7 +573,7 @@ export function ReportClippingPane({
         </div>
 
         {/* Risk Footer */}
-        <div
+        <div className={highlightClass("risk")}
           style={{
             borderTop: "1px solid var(--line)",
             paddingTop: 8,
@@ -562,53 +585,7 @@ export function ReportClippingPane({
           {report.riskNote}
         </div>
 
-        {/* Answer Yellow Highlight Overlay (Figma 28:888 & 28:890) */}
-        {showHighlight && highlight && (
-          <>
-            <div
-              className="anim-fade"
-              style={{
-                position: "absolute",
-                left: `${highlight.x}%`,
-                top: `${highlight.y}%`,
-                width: `${highlight.w}%`,
-                height: `${highlight.h}%`,
-                backgroundColor: "rgba(255, 228, 92, 0.42)",
-                border: "3px solid var(--yellow-border)",
-                pointerEvents: "none",
-                zIndex: 5,
-              }}
-            />
-            <div
-              className="anim-fade"
-              style={{
-                position: "absolute",
-                left: `${Math.min(Math.max(highlight.x + 2, 6), 56)}%`,
-                top:
-                  highlight.calloutPosition === "top"
-                    ? `${Math.max(2, highlight.y - 7.5)}%`
-                    : `${Math.min(91, highlight.y + highlight.h + 1.2)}%`,
-                transform: "rotate(3deg)",
-                pointerEvents: "none",
-                zIndex: 6,
-                backgroundColor: "rgba(250, 248, 243, 0.94)",
-                padding: "1px 6px",
-                borderRadius: 4,
-              }}
-            >
-              <span
-                style={{
-                  fontFamily: "var(--font-huninn)",
-                  fontSize: 17,
-                  color: "var(--red)",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {highlight.calloutPosition === "top" ? "↓ 答案在這裡" : "↑ 答案在這裡"}
-              </span>
-            </div>
-          </>
-        )}
+
       </div>
     );
   }
@@ -623,10 +600,12 @@ export function ReportClippingPane({
           justifyContent: "space-between",
           alignItems: "center",
           fontSize: 12,
+          flexWrap: "wrap",
+          gap: "4px 12px",
         }}
       >
         <span style={{ fontFamily: "var(--font-mono)", color: "var(--muted)" }}>
-          資料來源：{report.broker}（教學模擬）　{report.date}
+          {t("資料來源：")}{report.broker}{t("（教學模擬）")}　{report.date}
         </span>
         <button
           type="button"
@@ -640,7 +619,7 @@ export function ReportClippingPane({
             flexShrink: 0,
           }}
         >
-          點圖片可放大 ⤢
+          {t("點圖片可放大 ⤢")}
         </button>
       </div>
 
@@ -655,10 +634,14 @@ export function ReportClippingPane({
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            padding: 24,
+            padding: 16,
           }}
         >
           <div
+            className="scrollable-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("投顧報告放大檢視")}
             onClick={(e) => e.stopPropagation()}
             style={{
               width: "100%",
@@ -667,7 +650,7 @@ export function ReportClippingPane({
               border: "1.5px solid var(--ink)",
               borderRadius: 6,
               boxShadow: "var(--shadow-modal)",
-              padding: 20,
+              padding: "var(--panel-gutter)",
               display: "flex",
               flexDirection: "column",
               gap: 12,
@@ -688,14 +671,14 @@ export function ReportClippingPane({
                   color: "var(--muted)",
                 }}
               >
-                投顧報告放大檢視 — {report.company} ({report.ticker})
+                {t("投顧報告放大檢視 —")} {report.company} ({report.ticker})
               </span>
               <button
                 type="button"
                 onClick={() => setZoomed(false)}
                 className="v3-btn v3-btn--secondary v3-btn--small"
               >
-                關閉 ✕
+                {t("關閉 ✕")}
               </button>
             </div>
             {renderReportSheet(true)}

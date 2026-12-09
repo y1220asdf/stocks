@@ -1,10 +1,12 @@
 "use client";
 
+import { LanguageSelect, useLanguage } from "@/components/LanguageProvider";
 import React, { useMemo, useState } from "react";
 import { getLevelSpec, getQuestionById } from "@/data/curriculum";
+import { localizeLevel, localizeQuestion } from "@/data/localizedCurriculum";
 import { formatRelativeTime } from "@/lib/storage";
 import { GlossaryTerm, QuizQuestion, WrongLogEntry } from "@/types/game";
-import { QuestionChartCard, ReportClippingPane } from "./ChartAndReport";
+import { QuestionStudyVisual } from "./StudyVisual";
 import {
   AITutorBox,
   GlossaryPopover,
@@ -26,6 +28,7 @@ export function WrongLogListView({
   onGoMap: () => void;
   onOpenAISettings: () => void;
 }) {
+  const { t, language } = useLanguage();
   const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "reviewed">(
     "all"
   );
@@ -57,7 +60,7 @@ export function WrongLogListView({
       style={{
         maxWidth: 1280,
         margin: "0 auto",
-        padding: "36px 80px 72px",
+        padding: "36px var(--wide-gutter) 72px",
         display: "flex",
         flexDirection: "column",
         gap: 20,
@@ -83,16 +86,16 @@ export function WrongLogListView({
               lineHeight: 1.15,
             }}
           >
-            錯題紀錄
+            {t("錯題紀錄")}
           </h1>
           <p style={{ fontSize: 14, color: "var(--muted)" }}>
-            待複習 {pendingCount} ・ 已複習 {reviewedCount}
-            {wrongLog.length > 0 ? "　答對一次就會標記為已複習" : ""}
+            {t("待複習")} {pendingCount} {t("・ 已複習")} {reviewedCount}
+            {wrongLog.length > 0 ? t("　答對一次就會標記為已複習") : ""}
           </p>
         </div>
 
         {/* Status Segmented Control + Level Select */}
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <div className="wrong-log-filters" style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
           <div
             style={{
               display: "inline-flex",
@@ -103,9 +106,9 @@ export function WrongLogListView({
           >
             {(
               [
-                { key: "all", label: "全部" },
-                { key: "pending", label: "待複習" },
-                { key: "reviewed", label: "已複習" },
+                { key: "all", label: t("全部") },
+                { key: "pending", label: t("待複習") },
+                { key: "reviewed", label: t("已複習") },
               ] as const
             ).map((tab, idx) => {
               const active = statusFilter === tab.key;
@@ -114,8 +117,9 @@ export function WrongLogListView({
                   key={tab.key}
                   type="button"
                   onClick={() => setStatusFilter(tab.key)}
+                  aria-pressed={active}
                   style={{
-                    padding: "8px 16px",
+                    padding: "8px clamp(12px, 3vw, 16px)",
                     fontSize: 14,
                     fontWeight: active ? 700 : 500,
                     backgroundColor: active ? "var(--yellow)" : "transparent",
@@ -135,7 +139,7 @@ export function WrongLogListView({
               onChange={(e) =>
                 setLevelFilter(Number(e.target.value) as 0 | 1 | 2 | 3 | 4 | 5)
               }
-              aria-label="篩選關卡"
+              aria-label={t("篩選關卡")}
               style={{
                 appearance: "none",
                 WebkitAppearance: "none",
@@ -149,12 +153,12 @@ export function WrongLogListView({
                 cursor: "pointer",
               }}
             >
-              <option value={0}>全部關卡</option>
-              <option value={1}>L1 股票基本知識</option>
-              <option value={2}>L2 股市資訊與交易</option>
-              <option value={3}>L3 財務指標</option>
-              <option value={4}>L4 投顧報告基礎</option>
-              <option value={5}>L5 投顧報告綜合</option>
+              <option value={0}>{t("全部關卡")}</option>
+              <option value={1}>{t("L1 股票基本知識")}</option>
+              <option value={2}>{t("L2 股市資訊與交易")}</option>
+              <option value={3}>{t("L3 財務指標")}</option>
+              <option value={4}>{t("L4 投顧報告基礎")}</option>
+              <option value={5}>{t("L5 投顧報告綜合")}</option>
             </select>
             <span
               style={{
@@ -206,17 +210,17 @@ export function WrongLogListView({
               color: "var(--ink)",
             }}
           >
-            目前沒有錯題，帳面很乾淨
+            {t("目前沒有錯題，帳面很乾淨")}
           </h2>
           <p style={{ fontSize: 14, color: "var(--muted)", marginBottom: 10 }}>
-            答錯的題目會自動收進這裡，答對一次就標記為已複習
+            {t("答錯的題目會自動收進這裡，答對一次就標記為已複習")}
           </p>
           <button
             type="button"
             onClick={onGoMap}
             className="v3-btn v3-btn--primary v3-btn--default"
           >
-            去闖關
+            {t("去闖關")}
           </button>
         </div>
       ) : showAllUnlockedEmpty ? (
@@ -240,24 +244,24 @@ export function WrongLogListView({
               color: "var(--ink)",
             }}
           >
-            全部解套了！
+            {t("全部解套了！")}
           </h2>
           <p style={{ fontSize: 15, color: "var(--muted)", marginBottom: 8 }}>
-            已複習的題目都還在，隨時可以回顧
+            {t("已複習的題目都還在，隨時可以回顧")}
           </p>
           <button
             type="button"
             onClick={() => setStatusFilter("reviewed")}
             className="v3-btn v3-btn--secondary v3-btn--default"
           >
-            查看已複習題目
+            {t("查看已複習題目")}
           </button>
         </div>
       ) : (
         /* Wrong Table */
         <div style={{ width: "100%" }}>
           {/* Table Header */}
-          <div
+          <div className="wrong-log-heading"
             style={{
               borderBottom: "1.5px solid var(--ink)",
               padding: "10px 8px",
@@ -269,11 +273,11 @@ export function WrongLogListView({
               color: "var(--muted)",
             }}
           >
-            <div style={{ width: 64 }}>關卡</div>
-            <div style={{ flex: 1 }}>題目</div>
-            <div style={{ width: 210 }}>你的答案</div>
-            <div style={{ width: 92 }}>加入時間</div>
-            <div style={{ width: 92 }}>狀態</div>
+            <div style={{ width: 64 }}>{t("關卡")}</div>
+            <div style={{ flex: 1 }}>{t("題目")}</div>
+            <div style={{ width: 210 }}>{t("你的答案")}</div>
+            <div style={{ width: 92 }}>{t("加入時間")}</div>
+            <div style={{ width: 92 }}>{t("狀態")}</div>
             <div style={{ width: 136, textAlign: "right" }}>​</div>
           </div>
 
@@ -286,12 +290,14 @@ export function WrongLogListView({
                 fontSize: 15,
               }}
             >
-              此篩選條件下沒有符合的題目。
+              {t("此篩選條件下沒有符合的題目。")}
             </div>
           ) : (
             filteredEntries.map((entry) => {
-              const q = getQuestionById(entry.questionId);
-              if (!q) return null;
+              const originalQuestion = getQuestionById(entry.questionId);
+              if (!originalQuestion) return null;
+              const q = localizeQuestion(originalQuestion, language);
+              const chosenOption = q.options[entry.selectedOptionIndex] ?? entry.selectedOptionText;
               const isExpanded = expandedId === entry.questionId;
               const isReviewed = entry.status === "reviewed";
               const chosenLetter =
@@ -299,7 +305,7 @@ export function WrongLogListView({
 
               return (
                 <div key={entry.questionId}>
-                  <div
+                  <div className="wrong-log-row"
                     onClick={() =>
                       setExpandedId((prev) =>
                         prev === entry.questionId ? null : entry.questionId
@@ -344,9 +350,9 @@ export function WrongLogListView({
                         textOverflow: "ellipsis",
                         whiteSpace: "nowrap",
                       }}
-                      title={`${chosenLetter} ${entry.selectedOptionText}`}
+                      title={`${chosenLetter} ${chosenOption}`}
                     >
-                      {chosenLetter} {entry.selectedOptionText}
+                      {chosenLetter} {chosenOption}
                     </div>
 
                     <div
@@ -356,7 +362,7 @@ export function WrongLogListView({
                         fontSize: 14,
                       }}
                     >
-                      {formatRelativeTime(entry.addedAt)}
+                      {formatRelativeTime(entry.addedAt, language)}
                     </div>
 
                     <div style={{ width: 92 }}>
@@ -372,7 +378,7 @@ export function WrongLogListView({
                             color: "var(--red)",
                           }}
                         >
-                          ✓ 已複習
+                          {t("✓ 已複習")}
                         </span>
                       ) : (
                         <span
@@ -386,7 +392,7 @@ export function WrongLogListView({
                             color: "var(--slate)",
                           }}
                         >
-                          待複習
+                          {t("待複習")}
                         </span>
                       )}
                     </div>
@@ -407,7 +413,7 @@ export function WrongLogListView({
                           onClick={() => onStartReviewQuestion(entry.questionId)}
                           className="v3-btn v3-btn--secondary v3-btn--small"
                         >
-                          再答一次
+                          {t("再答一次")}
                         </button>
                       ) : (
                         <button
@@ -423,7 +429,7 @@ export function WrongLogListView({
                             color: "var(--muted)",
                           }}
                         >
-                          {isExpanded ? "收合解析 ↑" : "看解析 ↓"}
+                          {isExpanded ? t("收合解析 ↑") : t("看解析 ↓")}
                         </button>
                       )}
                     </div>
@@ -457,7 +463,7 @@ export function WrongLogListView({
                             color: "var(--muted)",
                           }}
                         >
-                          正確答案
+                          {t("正確答案")}
                         </span>
                         <span
                           style={{
@@ -487,7 +493,7 @@ export function WrongLogListView({
                           color: "var(--ink)",
                         }}
                       >
-                        簡單說：{q.explain_short}
+                        {t("簡單說：")}{q.explain_short}
                       </p>
                       <p
                         style={{
@@ -496,7 +502,7 @@ export function WrongLogListView({
                           color: "var(--muted)",
                         }}
                       >
-                        {q.explain_full}
+                        <span className="study-explanation">{q.explain_full}</span>
                       </p>
 
                       <AITutorBox
@@ -522,7 +528,7 @@ export function WrongLogListView({
                             color: "var(--ink)",
                           }}
                         >
-                          收合解析 ↑
+                          {t("收合解析 ↑")}
                         </button>
 
                         {isReviewed && (
@@ -531,7 +537,7 @@ export function WrongLogListView({
                             onClick={() => onStartReviewQuestion(entry.questionId)}
                             className="v3-btn v3-btn--secondary v3-btn--small"
                           >
-                            再次練習此題
+                            {t("再次練習此題")}
                           </button>
                         )}
                       </div>
@@ -552,7 +558,7 @@ export function WrongLogListView({
  */
 export function WrongReviewQuizView({
   entry,
-  question,
+  question: originalQuestion,
   hasNextPending,
   onMarkReviewed,
   onBackToLog,
@@ -567,7 +573,9 @@ export function WrongReviewQuizView({
   onGoNextPending: () => void;
   onOpenAISettings: () => void;
 }) {
-  const spec = getLevelSpec(question.level);
+  const { t, language } = useLanguage();
+  const question = localizeQuestion(originalQuestion, language);
+  const spec = localizeLevel(getLevelSpec(question.level), language);
   const [shuffleSeed, setShuffleSeed] = useState(0);
   const [selectedShuffledIdx, setSelectedShuffledIdx] = useState<number | null>(
     null
@@ -580,26 +588,22 @@ export function WrongReviewQuizView({
   } | null>(null);
 
   // Deterministic/reshufflable option permutation
-  const shuffledOptions = useMemo(() => {
-    const items = question.options.map((text, origIdx) => ({
-      text,
-      origIdx,
-    }));
-    // Fisher-Yates shuffle triggered whenever question.id or shuffleSeed changes
+  const optionOrder = useMemo(() => {
+    const items = originalQuestion.options.map((_, origIdx) => origIdx);
     for (let i = items.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [items[i], items[j]] = [items[j], items[i]];
     }
     return items;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [question.id, shuffleSeed]);
+  }, [originalQuestion, shuffleSeed]);
+  const shuffledOptions = optionOrder.map((origIdx) => ({ origIdx, text: question.options[origIdx] }));
 
   const correctShuffledIdx = shuffledOptions.findIndex(
     (item) => item.origIdx === question.answer
   );
   const isCorrect = submitted && selectedShuffledIdx === correctShuffledIdx;
   const letters = ["A", "B", "C", "D"] as const;
-  const isReportQuestion = question.type === "report" && Boolean(question.report);
+  const isReportQuestion = question.type === "report" && Boolean(question.report || question.studyVisual);
 
   function handleSubmit() {
     if (selectedShuffledIdx === null || submitted) return;
@@ -619,7 +623,7 @@ export function WrongReviewQuizView({
   return (
     <div
       style={{
-        minHeight: "100vh",
+        minHeight: "var(--screen-height)",
         display: "flex",
         flexDirection: "column",
         backgroundColor: "var(--paper)",
@@ -627,10 +631,11 @@ export function WrongReviewQuizView({
     >
       {/* Review Header (08b) */}
       <header
+        className="session-header"
         style={{
           width: "100%",
           borderBottom: "1.5px solid var(--ink)",
-          padding: "14px 40px",
+          padding: "14px var(--page-gutter)",
           display: "flex",
           alignItems: "center",
           gap: 16,
@@ -651,7 +656,7 @@ export function WrongReviewQuizView({
             fontWeight: 700,
             fontSize: 16,
           }}
-          aria-label="回錯題紀錄"
+          aria-label={t("回錯題紀錄")}
         >
           ←
         </button>
@@ -666,41 +671,39 @@ export function WrongReviewQuizView({
             fontWeight: 700,
           }}
         >
-          錯題複習
+          {t("錯題複習")}
         </span>
 
-        <span style={{ fontSize: 14, color: "var(--muted)" }}>
-          {spec.code} {spec.title} ・ {formatRelativeTime(entry.addedAt)}加入
+        <span className="review-session-level" style={{ fontSize: 14, color: "var(--muted)" }}>
+          {spec.code} {spec.title} ・ {t("{0}加入", formatRelativeTime(entry.addedAt, language))}
         </span>
 
-        <div style={{ flex: 1 }} />
+        <div className="session-header-spacer" style={{ flex: 1 }} />
 
         <span style={{ fontSize: 13, color: "var(--muted)" }}>
-          複習不影響學習股價
+          {t("複習不影響學習股價")}
         </span>
+        <LanguageSelect />
       </header>
 
       {/* Main Content */}
       <main
+        className="question-layout"
         style={{
           flex: 1,
           width: "100%",
           maxWidth: 1280,
           margin: "0 auto",
-          padding: isReportQuestion ? "28px 80px" : "36px 40px",
+          padding: isReportQuestion ? "28px var(--wide-gutter)" : "36px var(--page-gutter)",
           display: "flex",
           justifyContent: isReportQuestion ? "space-between" : "center",
           alignItems: "flex-start",
           gap: 48,
         }}
       >
-        {isReportQuestion && question.report && (
-          <div style={{ flex: "1 1 540px", maxWidth: 592 }}>
-            <ReportClippingPane
-              report={question.report}
-              highlight={question.highlight}
-              showHighlight={submitted}
-            />
+        {isReportQuestion && (
+          <div className="question-report" style={{ flex: "1 1 540px", maxWidth: 592 }}>
+            <QuestionStudyVisual key={question.id} question={question} submitted={submitted} />
           </div>
         )}
 
@@ -727,9 +730,13 @@ export function WrongReviewQuizView({
                   color: "var(--muted)",
                 }}
               >
-                選項順序已重新打亂，憑理解作答吧
+                {t("選項順序已重新打亂，憑理解作答吧")}
               </p>
             </div>
+          )}
+
+          {question.type === "chart" && question.studyVisual && (
+            <QuestionStudyVisual question={question} submitted={submitted} />
           )}
 
           <h2
@@ -745,7 +752,7 @@ export function WrongReviewQuizView({
           </h2>
 
           {question.type === "chart" && question.chart && (
-            <QuestionChartCard chart={question.chart} />
+            <QuestionStudyVisual question={question} submitted={submitted} />
           )}
 
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -757,10 +764,10 @@ export function WrongReviewQuizView({
               } else {
                 if (idx === correctShuffledIdx) {
                   cls += " v3-option--correct";
-                  badge = "✓ 正確答案";
+                  badge = t("✓ 正確答案");
                 } else if (idx === selectedShuffledIdx) {
                   cls += " v3-option--wrong";
-                  badge = "✕ 你的選擇";
+                  badge = t("✕ 你的選擇");
                 }
               }
 
@@ -816,14 +823,14 @@ export function WrongReviewQuizView({
           style={{
             width: "100%",
             borderTop: "1px solid var(--line)",
-            padding: "18px 80px",
+            padding: "18px var(--wide-gutter)",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
           }}
         >
           <span style={{ fontSize: 14, color: "var(--muted)" }}>
-            答對就能標記為已複習
+            {t("答對就能標記為已複習")}
           </span>
           <button
             type="button"
@@ -831,12 +838,12 @@ export function WrongReviewQuizView({
             onClick={handleSubmit}
             className="v3-btn v3-btn--primary v3-btn--default"
           >
-            確認答案
+            {t("確認答案")}
           </button>
         </footer>
       ) : (
         <footer
-          className="anim-slide-up"
+          className="anim-slide-up question-feedback"
           style={{
             width: "100%",
             backgroundColor: isCorrect
@@ -845,7 +852,7 @@ export function WrongReviewQuizView({
             borderTop: isCorrect
               ? "1.5px solid var(--red)"
               : "1.5px solid var(--slate)",
-            padding: "24px 80px",
+            padding: "24px var(--wide-gutter)",
           }}
         >
           <div
@@ -878,10 +885,10 @@ export function WrongReviewQuizView({
                       color: "var(--red)",
                     }}
                   >
-                    解套成功！已標記為已複習
+                    {t("解套成功！已標記為已複習")}
                   </h3>
                   <p style={{ fontSize: 15, color: "var(--ink)" }}>
-                    為什麼：{question.explain_short}
+                    {t("為什麼：")}{question.explain_short}
                   </p>
                 </>
               ) : (
@@ -894,11 +901,11 @@ export function WrongReviewQuizView({
                       color: "var(--slate-dark)",
                     }}
                   >
-                    還沒解套，再看一次解析
+                    {t("還沒解套，再看一次解析")}
                   </h3>
                   <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                     <span style={{ fontSize: 14, color: "var(--muted)" }}>
-                      正確答案
+                      {t("正確答案")}
                     </span>
                     <span
                       style={{
@@ -915,10 +922,10 @@ export function WrongReviewQuizView({
                     </span>
                   </div>
                   <p style={{ fontSize: 15, color: "var(--ink)" }}>
-                    簡單說：{question.explain_short}
+                    {t("簡單說：")}{question.explain_short}
                   </p>
                   <p style={{ fontSize: 13, color: "var(--muted)" }}>
-                    這題會留在「待複習」，隨時可以再挑戰
+                    {t("這題會留在「待複習」，隨時可以再挑戰")}
                   </p>
                 </>
               )}
@@ -934,7 +941,7 @@ export function WrongReviewQuizView({
                     textUnderlineOffset: 3,
                   }}
                 >
-                  {showFullExplain ? "收合完整解析 ↑" : "看完整解析 ↓"}
+                  {showFullExplain ? t("收合完整解析 ↑") : t("看完整解析 ↓")}
                 </button>
               </div>
 
@@ -949,7 +956,7 @@ export function WrongReviewQuizView({
                     lineHeight: 1.65,
                   }}
                 >
-                  <p>{question.explain_full}</p>
+                  <p className="study-explanation">{question.explain_full}</p>
                   <AITutorBox
                     question={question}
                     selectedOptionIndex={
@@ -976,7 +983,7 @@ export function WrongReviewQuizView({
                 onClick={onBackToLog}
                 className="v3-btn v3-btn--secondary v3-btn--default"
               >
-                回錯題紀錄
+                {t("回錯題紀錄")}
               </button>
               {isCorrect ? (
                 hasNextPending && (
@@ -985,7 +992,7 @@ export function WrongReviewQuizView({
                     onClick={onGoNextPending}
                     className="v3-btn v3-btn--primary v3-btn--default"
                   >
-                    下一題待複習
+                    {t("下一題待複習")}
                   </button>
                 )
               ) : (
@@ -994,7 +1001,7 @@ export function WrongReviewQuizView({
                   onClick={handleRetrySame}
                   className="v3-btn v3-btn--primary v3-btn--default"
                 >
-                  再試一次
+                  {t("再試一次")}
                 </button>
               )}
             </div>

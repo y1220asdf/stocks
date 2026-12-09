@@ -1,6 +1,15 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import { LanguageSelect, useLanguage } from "@/components/LanguageProvider";
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
+import { InstallAppButton, useOnline } from "./PwaControls";
+import {
+  type AITutorReply,
+  matchesAIBookmark,
+  removeAIBookmark,
+  saveAIBookmark,
+  useAIBookmarks,
+} from "@/lib/aiBookmarks";
 import { GlossaryTerm, QuizQuestion } from "@/types/game";
 import {
   DEFAULT_AI_BASE_URL,
@@ -17,9 +26,10 @@ export function Mascot({
   size = 36,
   rotateDeg = 0,
 }: {
-  size?: number;
+  size?: number | string;
   rotateDeg?: number;
 }) {
+  const { t } = useLanguage();
   return (
     <div
       style={{
@@ -29,7 +39,7 @@ export function Mascot({
         flexShrink: 0,
         transform: rotateDeg ? `rotate(${rotateDeg}deg)` : undefined,
       }}
-      aria-label="小白"
+      aria-label={t("小白")}
     >
       {/* spirit body */}
       <div
@@ -94,11 +104,14 @@ export function CandleK({
   status = "Pending",
   scale = 1,
   animate = false,
+  neutralLabel = false,
 }: {
   status: "Up" | "Down" | "Pending";
   scale?: number;
   animate?: boolean;
+  neutralLabel?: boolean;
 }) {
+  const { t } = useLanguage();
   const w = 16 * scale;
   const h = 44 * scale;
   const wickW = 2 * scale;
@@ -126,7 +139,8 @@ export function CandleK({
         position: "relative",
         flexShrink: 0,
       }}
-      aria-label={isPending ? "待作答" : isDown ? "綠 K（答錯）" : "紅 K（答對）"}
+      aria-hidden={neutralLabel || undefined}
+      aria-label={neutralLabel ? undefined : isPending ? t("待作答") : isDown ? t("綠 K（答錯）") : t("紅 K（答對）")}
     >
       <div
         style={{
@@ -165,36 +179,89 @@ export function TopHeader({
   aiReady,
   demoMode,
 }: {
-  activeTab: "home" | "map" | "wrong";
-  onNavigate: (tab: "home" | "map" | "wrong") => void;
+  activeTab: "home" | "map" | "wrong" | "bookmarks";
+  onNavigate: (tab: "home" | "map" | "wrong" | "bookmarks") => void;
   onOpenReset: () => void;
   onOpenAISettings: () => void;
   aiReady: boolean;
   demoMode?: boolean;
 }) {
+  const { t } = useLanguage();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const drawerCloseRef = useRef<HTMLButtonElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const drawerId = useId();
+
+  const closeMenu = useCallback(() => {
+    setMenuOpen(false);
+    menuButtonRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const phone = window.matchMedia("(width < 600px)");
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    drawerCloseRef.current?.focus();
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || document.querySelector("dialog[open]")) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeMenu();
+      }
+      if (event.key !== "Tab" || !drawerRef.current) return;
+      const buttons = Array.from(drawerRef.current.querySelectorAll<HTMLButtonElement>("button:not([disabled])"))
+        .filter((button) => button.getClientRects().length > 0);
+      const first = buttons[0];
+      const last = buttons[buttons.length - 1];
+      const active = document.activeElement;
+      if (active === (event.shiftKey ? first : last) || !drawerRef.current.contains(active)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
+    }
+
+    function handleSizeChange(event: MediaQueryListEvent) {
+      if (!event.matches) setMenuOpen(false);
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    phone.addEventListener("change", handleSizeChange);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+      phone.removeEventListener("change", handleSizeChange);
+    };
+  }, [closeMenu, menuOpen]);
+
+  function selectMenuAction(action: () => void) {
+    if (menuOpen) closeMenu();
+    action();
+  }
+
   return (
     <header
+      className="site-header"
       style={{
         width: "100%",
         borderBottom: "1.5px solid var(--ink)",
         backgroundColor: "var(--paper)",
-        padding: "12px 40px",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 16,
+        padding: "12px var(--page-gutter)",
       }}
     >
       <button
         type="button"
-        onClick={() => onNavigate("home")}
+        className="site-brand"
+        onClick={() => selectMenuAction(() => onNavigate("home"))}
         style={{
           display: "inline-flex",
           alignItems: "center",
-          gap: 8,
+          gap: "var(--site-brand-gap, 8px)",
         }}
       >
-        <Mascot size={36} />
+        <Mascot size="var(--site-brand-mascot-size, 36px)" />
         <span
           style={{
             fontFamily: "var(--font-huninn)",
@@ -203,10 +270,11 @@ export function TopHeader({
             lineHeight: 1.1,
           }}
         >
-          白股精
+          {t("白股精")}
         </span>
         {demoMode && (
           <span
+            className="site-demo-badge"
             style={{
               marginLeft: 6,
               padding: "2px 7px",
@@ -219,93 +287,113 @@ export function TopHeader({
               color: "var(--ink)",
             }}
           >
-            ?demo 全解鎖
+            {t("?demo 全解鎖")}
           </span>
         )}
       </button>
 
-      <nav
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 24,
-          flexWrap: "wrap",
-        }}
+      <LanguageSelect />
+      <button
+        ref={menuButtonRef}
+        type="button"
+        className="site-menu-toggle"
+        aria-label={t("主選單")}
+        aria-haspopup="dialog"
+        aria-controls={drawerId}
+        aria-expanded={menuOpen}
+        onClick={() => setMenuOpen(true)}
       >
-        <button
-          type="button"
-          onClick={() => onNavigate("map")}
-          style={{
-            fontFamily: "var(--font-sans)",
-            fontSize: 15,
-            fontWeight: activeTab === "map" ? 700 : 500,
-            color: activeTab === "map" ? "var(--ink)" : "var(--muted)",
-            backgroundColor: activeTab === "map" ? "var(--yellow)" : "transparent",
-            padding: "2px 6px",
-          }}
-        >
-          學習地圖
-        </button>
+        <span className="site-menu-icon" aria-hidden="true"><span /></span>
+      </button>
 
-        <button
-          type="button"
-          onClick={() => onNavigate("wrong")}
-          style={{
-            fontFamily: "var(--font-sans)",
-            fontSize: 15,
-            fontWeight: activeTab === "wrong" ? 700 : 500,
-            color: activeTab === "wrong" ? "var(--ink)" : "var(--muted)",
-            backgroundColor: activeTab === "wrong" ? "var(--yellow)" : "transparent",
-            padding: "2px 6px",
-          }}
-        >
-          錯題紀錄
-        </button>
+      {menuOpen && <div className="site-menu-backdrop" aria-hidden="true" onClick={closeMenu} />}
+      <div
+        id={drawerId}
+        className="site-menu-panel"
+        ref={drawerRef}
+        data-menu-open={menuOpen}
+        role={menuOpen ? "dialog" : undefined}
+        aria-modal={menuOpen || undefined}
+        aria-label={menuOpen ? t("主選單") : undefined}
+      >
+        <div className="site-menu-heading">
+          <div>
+            <p>{t("主選單")}</p>
+            {demoMode && <span className="site-mobile-demo">{t("?demo 全解鎖")}</span>}
+          </div>
+          <button
+            ref={drawerCloseRef}
+            type="button"
+            className="site-menu-close"
+            aria-label={t("關閉選單")}
+            onClick={closeMenu}
+          >
+            <span aria-hidden="true">✕</span>
+          </button>
+        </div>
+        <nav className="site-nav" aria-label={t("主選單")}>
+          {([
+            ["map", t("學習地圖")],
+            ["wrong", t("錯題紀錄")],
+            ["bookmarks", t("AI 書籤")],
+          ] as const).map(([tab, label]) => (
+            <button
+              key={tab}
+              type="button"
+              className="site-nav-tab"
+              aria-current={activeTab === tab ? "page" : undefined}
+              onClick={() => selectMenuAction(() => onNavigate(tab))}
+            >
+              {label}
+            </button>
+          ))}
 
-        <button
-          type="button"
-          onClick={onOpenAISettings}
-          style={{
-            border: "1px solid var(--line)",
-            borderRadius: 6,
-            padding: "5px 10px",
-            fontSize: 13,
-            fontWeight: 500,
-            color: aiReady ? "var(--ink)" : "var(--muted)",
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 6,
-            backgroundColor: aiReady ? "#fff9db" : "transparent",
-          }}
-          title="設定政大 Anthropic API Key"
-        >
-          <span
+          <button
+            type="button"
+            onClick={() => selectMenuAction(onOpenAISettings)}
             style={{
-              width: 7,
-              height: 7,
-              borderRadius: "50%",
-              backgroundColor: aiReady ? "var(--red)" : "var(--line)",
-              display: "inline-block",
+              border: "1px solid var(--line)",
+              borderRadius: 6,
+              padding: "5px 10px",
+              fontSize: 13,
+              fontWeight: 500,
+              color: aiReady ? "var(--ink)" : "var(--muted)",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              backgroundColor: aiReady ? "#fff9db" : "transparent",
             }}
-          />
-          AI 設定
-        </button>
+            title={t("設定政大 Anthropic API Key")}
+          >
+            <span
+              style={{
+                width: 7,
+                height: 7,
+                borderRadius: "50%",
+                backgroundColor: aiReady ? "var(--red)" : "var(--line)",
+                display: "inline-block",
+              }}
+            />
+            {t("AI 設定")}
+          </button>
 
-        <button
-          type="button"
-          onClick={onOpenReset}
-          style={{
-            border: "1px solid var(--line)",
-            borderRadius: 6,
-            padding: "5px 10px",
-            fontSize: 13,
-            fontWeight: 500,
-            color: "var(--muted)",
-          }}
-        >
-          重置進度
-        </button>
-      </nav>
+          <button
+            type="button"
+            onClick={() => selectMenuAction(onOpenReset)}
+            style={{
+              border: "1px solid var(--line)",
+              borderRadius: 6,
+              padding: "5px 10px",
+              fontSize: 13,
+              fontWeight: 500,
+              color: "var(--muted)",
+            }}
+          >
+            {t("重置進度")}
+          </button>
+          <InstallAppButton />
+        </nav>
+      </div>
     </header>
   );
 }
@@ -326,7 +414,14 @@ export function TermHighlightText({
   terms: GlossaryTerm[];
   onSelectTerm: (term: GlossaryTerm, anchorRect: DOMRect) => void;
 }) {
-  const validTerms = terms.filter((t) => t.word && text.includes(t.word)).slice(0, 2);
+  function findTerm(input: string, word: string) {
+    if (/^[A-Za-z]/.test(word)) {
+      const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return input.search(new RegExp(`\\b${escaped}\\b`, "i"));
+    }
+    return input.indexOf(word);
+  }
+  const validTerms = terms.filter((term) => term.word && findTerm(text, term.word) >= 0).slice(0, 2);
   if (validTerms.length === 0) {
     return <>{text}</>;
   }
@@ -343,7 +438,7 @@ export function TermHighlightText({
         nextSegments.push(seg);
         continue;
       }
-      const idx = seg.text.indexOf(term.word);
+      const idx = findTerm(seg.text, term.word);
       if (idx === -1) {
         nextSegments.push(seg);
       } else {
@@ -351,7 +446,7 @@ export function TermHighlightText({
         if (idx > 0) {
           nextSegments.push({ text: seg.text.slice(0, idx) });
         }
-        nextSegments.push({ text: term.word, term });
+        nextSegments.push({ text: seg.text.slice(idx, idx + term.word.length), term });
         if (idx + term.word.length < seg.text.length) {
           nextSegments.push({ text: seg.text.slice(idx + term.word.length) });
         }
@@ -405,6 +500,7 @@ export function GlossaryPopover({
   anchorRect: DOMRect | null;
   onClose: () => void;
 }) {
+  const { t } = useLanguage();
   const cardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -498,7 +594,7 @@ export function GlossaryPopover({
             color: "var(--muted)",
             padding: "2px 4px",
           }}
-          aria-label="關閉名詞小卡"
+          aria-label={t("關閉名詞小卡")}
         >
           ✕
         </button>
@@ -550,16 +646,23 @@ export function AITutorBox({
   selectedOptionIndex?: number | null;
   onOpenAISettings: () => void;
 }) {
+  const { t, language } = useLanguage();
+  const online = useOnline();
   const [customPrompt, setCustomPrompt] = useState("");
   const [loading, setLoading] = useState(false);
-  const [reply, setReply] = useState<string | null>(null);
+  const [reply, setReply] = useState<AITutorReply | null>(null);
   const [missingKeyMsg, setMissingKeyMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [bookmarkError, setBookmarkError] = useState<string | null>(null);
+  const bookmarks = useAIBookmarks();
+  const savedBookmark = reply && bookmarks.find((item) => matchesAIBookmark(item, reply));
 
-  async function askAI(promptText?: string) {
+  async function askAI(promptText: string) {
+    const prompt = promptText.trim();
     setLoading(true);
     setErrorMsg(null);
     setMissingKeyMsg(null);
+    setBookmarkError(null);
     try {
       const cfg = loadLocalAIConfig();
       const res = await fetch("/api/ai", {
@@ -567,6 +670,7 @@ export function AITutorBox({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           mode: "explain",
+          language,
           apiKey: cfg.apiKey || undefined,
           baseUrl: cfg.baseUrl || undefined,
           model: cfg.model || undefined,
@@ -575,21 +679,37 @@ export function AITutorBox({
           answer: question.answer,
           selectedOptionIndex,
           explainFull: question.explain_full,
-          userQuestion: promptText?.trim() || undefined,
+          userQuestion: prompt,
         }),
       });
       const data = await res.json();
       if (data.missingKey) {
         setMissingKeyMsg(data.message);
-      } else if (!data.ok) {
-        setErrorMsg(data.message || "呼叫 AI 失敗");
+      } else if (!data.ok || typeof data.reply !== "string" || !data.reply.trim()) {
+        setErrorMsg(data.message || t("呼叫 AI 失敗"));
       } else {
-        setReply(data.reply);
+        setReply({
+          questionId: question.id,
+          questionStem: question.stem,
+          prompt,
+          answer: data.reply,
+        });
       }
     } catch {
-      setErrorMsg("網路連線異常，請稍後再試。");
+      setErrorMsg(t("網路連線異常，請稍後再試。"));
     } finally {
       setLoading(false);
+    }
+  }
+
+  function toggleBookmark() {
+    if (!reply) return;
+    try {
+      if (savedBookmark) removeAIBookmark(savedBookmark.id);
+      else saveAIBookmark(reply);
+      setBookmarkError(null);
+    } catch {
+      setBookmarkError(t("無法更新書籤，請確認瀏覽器允許儲存資料後再試。"));
     }
   }
 
@@ -621,26 +741,26 @@ export function AITutorBox({
             color: "var(--muted)",
           }}
         >
-          AI 助教小白（政大 Anthropic 接口）
+          {t("AI 助教小白（政大 Anthropic 接口）")}
         </span>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           <button
             type="button"
-            disabled={loading}
-            onClick={() => askAI("請用大學生日常生活的例子再解釋一次這題！")}
+            disabled={loading || !online}
+            onClick={() => askAI(t("請用大學生日常生活的例子再解釋一次這題！"))}
             className="v3-btn v3-btn--secondary v3-btn--small"
             style={{ padding: "4px 10px", minHeight: 28, fontSize: 12 }}
           >
-            舉個生活例子
+            {t("舉個生活例子")}
           </button>
           <button
             type="button"
-            disabled={loading}
-            onClick={() => askAI("為什麼其他三個選項不對？幫我逐一釐清！")}
+            disabled={loading || !online}
+            onClick={() => askAI(t("為什麼其他三個選項不對？幫我逐一釐清！"))}
             className="v3-btn v3-btn--secondary v3-btn--small"
             style={{ padding: "4px 10px", minHeight: 28, fontSize: 12 }}
           >
-            為什麼其他選項錯？
+            {t("為什麼其他選項錯？")}
           </button>
         </div>
       </div>
@@ -655,11 +775,14 @@ export function AITutorBox({
       >
         <input
           type="text"
+          aria-label={t("向小白提問")}
+          disabled={!online}
           value={customPrompt}
           onChange={(e) => setCustomPrompt(e.target.value)}
-          placeholder="還有哪裡不懂？直接問小白（例如：那公司倒閉怎麼辦？）"
+          placeholder={t("還有哪裡不懂？直接問小白（例如：那公司倒閉怎麼辦？）")}
           style={{
             flex: 1,
+            minWidth: 0,
             backgroundColor: "var(--white)",
             border: "1.5px solid var(--ink)",
             borderRadius: 6,
@@ -669,11 +792,11 @@ export function AITutorBox({
         />
         <button
           type="submit"
-          disabled={loading || !customPrompt.trim()}
+          disabled={!online || loading || !customPrompt.trim()}
           className="v3-btn v3-btn--primary v3-btn--small"
           style={{ minHeight: 34 }}
         >
-          {loading ? "思考中…" : "發問"}
+          {loading ? t("思考中…") : t("發問")}
         </button>
       </form>
 
@@ -699,7 +822,7 @@ export function AITutorBox({
             className="v3-btn v3-btn--secondary v3-btn--small"
             style={{ padding: "4px 10px", minHeight: 28, fontSize: 12 }}
           >
-            貼上 Key
+            {t("貼上 Key")}
           </button>
         </div>
       )}
@@ -720,10 +843,20 @@ export function AITutorBox({
             fontSize: 14,
             lineHeight: 1.6,
             color: "var(--ink)",
-            whiteSpace: "pre-wrap",
           }}
         >
-          {reply}
+          <p className="ai-reply-text">{reply.answer}</p>
+          <div className="ai-reply-actions">
+            <button
+              type="button"
+              className="v3-btn v3-btn--secondary v3-btn--small bookmark-toggle"
+              aria-pressed={Boolean(savedBookmark)}
+              onClick={toggleBookmark}
+            >
+              {savedBookmark ? t("✓ 已加入書籤") : t("加入書籤")}
+            </button>
+          </div>
+          {bookmarkError && <p className="bookmark-error" role="alert">{bookmarkError}</p>}
         </div>
       )}
     </div>
@@ -742,6 +875,8 @@ export function AISettingsModal({
   onClose: () => void;
   onSaved: (cfg: LocalAIConfig) => void;
 }) {
+  const { t, language } = useLanguage();
+  const online = useOnline();
   const [cfg, setCfg] = useState<LocalAIConfig>(() => loadLocalAIConfig());
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<{
@@ -758,6 +893,7 @@ export function AISettingsModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           mode: "ping",
+          language,
           apiKey: cfg.apiKey || undefined,
           baseUrl: cfg.baseUrl || DEFAULT_AI_BASE_URL,
           model: cfg.model || DEFAULT_AI_MODEL,
@@ -767,16 +903,16 @@ export function AISettingsModal({
       if (data.ok) {
         setTestResult({
           ok: true,
-          text: `連線成功（${data.modelUsed}）：${data.reply}`,
+          text: t("連線成功（{0}）：{1}", data.modelUsed, data.reply),
         });
       } else {
         setTestResult({
           ok: false,
-          text: data.message || "連線測試失敗",
+          text: data.message || t("連線測試失敗"),
         });
       }
     } catch {
-      setTestResult({ ok: false, text: "無法呼叫後端 /api/ai" });
+      setTestResult({ ok: false, text: t("無法呼叫後端 /api/ai") });
     } finally {
       setTesting(false);
     }
@@ -797,7 +933,7 @@ export function AISettingsModal({
       onClick={onClose}
     >
       <div
-        className="anim-fade"
+        className="anim-fade scrollable-dialog"
         onClick={(e) => e.stopPropagation()}
         style={{
           width: "100%",
@@ -806,7 +942,7 @@ export function AISettingsModal({
           border: "1.5px solid var(--ink)",
           borderRadius: 6,
           boxShadow: "var(--shadow-modal)",
-          padding: "26px 30px",
+          padding: "24px var(--panel-gutter)",
           display: "flex",
           flexDirection: "column",
           gap: 14,
@@ -827,7 +963,7 @@ export function AISettingsModal({
               color: "var(--ink)",
             }}
           >
-            AI 接口設定（Anthropic）
+            {t("AI 接口設定（Anthropic）")}
           </h3>
           <button
             type="button"
@@ -844,14 +980,14 @@ export function AISettingsModal({
         </div>
 
         <p style={{ fontSize: 13.5, color: "var(--muted)", lineHeight: 1.55 }}>
-          預設已指向學校提供的 Anthropic 端口。你之後拿到 API Key 時，可以直接貼在下方（儲存在你的瀏覽器），或寫進專案的{" "}
+          {t("預設已指向學校提供的 Anthropic 端口。你之後拿到 API Key 時，可以直接貼在下方（儲存在你的瀏覽器），或寫進專案的")}{" "}
           <code style={{ fontFamily: "var(--font-mono)", color: "var(--ink)" }}>
             .env.local
           </code>
           。
           {envConfigured && (
             <strong style={{ color: "var(--red)", display: "block", marginTop: 4 }}>
-              ✓ 伺服器端 .env.local 已偵測到 ANTHROPIC_API_KEY
+              {t("✓ 伺服器端 .env.local 已偵測到 ANTHROPIC_API_KEY")}
             </strong>
           )}
         </p>
@@ -878,13 +1014,13 @@ export function AISettingsModal({
 
         <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           <span style={{ fontSize: 12.5, fontWeight: 700, color: "var(--ink)" }}>
-            API Key（拿到後貼這裡，留空則使用 .env.local）
+            {t("API Key（拿到後貼這裡，留空則使用 .env.local）")}
           </span>
           <input
             type="password"
             value={cfg.apiKey}
             onChange={(e) => setCfg({ ...cfg, apiKey: e.target.value })}
-            placeholder={envConfigured ? "已由 .env.local 提供（可留空）" : "sk-ant-... 或學校核發的 Key"}
+            placeholder={envConfigured ? t("已由 .env.local 提供（可留空）") : t("sk-ant-... 或學校核發的 Key")}
             style={{
               backgroundColor: "var(--white)",
               border: "1.5px solid var(--ink)",
@@ -898,7 +1034,7 @@ export function AISettingsModal({
 
         <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           <span style={{ fontSize: 12.5, fontWeight: 700, color: "var(--ink)" }}>
-            模型名稱（Model，若不確定維持預設即可，系統會自動嘗試相容模型）
+            {t("模型名稱（Model，若不確定維持預設即可，系統會自動嘗試相容模型）")}
           </span>
           <input
             type="text"
@@ -944,11 +1080,11 @@ export function AISettingsModal({
         >
           <button
             type="button"
-            disabled={testing}
+            disabled={testing || !online}
             onClick={handleTest}
             className="v3-btn v3-btn--secondary v3-btn--small"
           >
-            {testing ? "測試中…" : "測試連線"}
+            {testing ? t("測試中…") : t("測試連線")}
           </button>
 
           <div style={{ display: "flex", gap: 10 }}>
@@ -957,7 +1093,7 @@ export function AISettingsModal({
               onClick={onClose}
               className="v3-btn v3-btn--secondary v3-btn--small"
             >
-              取消
+              {t("取消")}
             </button>
             <button
               type="button"
@@ -973,7 +1109,7 @@ export function AISettingsModal({
               }}
               className="v3-btn v3-btn--primary v3-btn--small"
             >
-              儲存設定
+              {t("儲存設定")}
             </button>
           </div>
         </div>

@@ -4,24 +4,21 @@ export interface GlossaryTerm {
   word: string;
   en: string;
   plain: string;
-  example: string;
+  example?: string;
   levelHint?: string;
 }
 
-export interface ReportHighlight {
-  /** Percentage from left (0-100) */
-  x: number;
-  /** Percentage from top (0-100) */
-  y: number;
-  /** Width percentage (0-100) */
-  w: number;
-  /** Height percentage (0-100) */
-  h: number;
-  /** Optional text callout inside or next to highlight */
-  label?: string;
-  /** Arrow placement relative to highlight box */
-  calloutPosition?: "bottom" | "top" | "left";
-}
+export type ReportHighlight =
+  | "rating"
+  | "price-strip"
+  | "price-context"
+  | "revenue-summary"
+  | "outlook-summary"
+  | "thesis"
+  | "forecast-column"
+  | "forecast-eps"
+  | "margin-row"
+  | "risk";
 
 export interface ReportFinancialRow {
   metric: string;
@@ -81,6 +78,36 @@ export type ChartVisualSpec =
       caption: string;
     };
 
+export type StudyVisualBlock = (
+  | { kind: "metrics"; items: { label: string; value: string; accent?: boolean }[] }
+  | { kind: "text"; title?: string; paragraphs: string[]; list?: boolean }
+  | { kind: "table"; title: string; headings: string[]; rows: string[][]; note?: string }
+  | { kind: "candles" }
+  | { kind: "candle-anatomy"; open: number; close: number; low: number; high: number }
+  | { kind: "split-bar"; total: number; parts: { label: string; value: number }[] }
+  | {
+      kind: "plot";
+      title: string;
+      labels: string[];
+      ticks: number[];
+      series: {
+        label: string;
+        values: (number | null)[];
+        style: "line" | "dashed" | "bar";
+        forecastFrom?: number;
+      }[];
+      showValues?: boolean;
+    }
+) & { key?: string };
+
+export interface StudyVisual {
+  title: string;
+  label?: string;
+  note?: string;
+  blocks: StudyVisualBlock[];
+  highlight?: string[];
+}
+
 export interface QuizQuestion {
   id: string;
   level: 1 | 2 | 3 | 4 | 5;
@@ -94,6 +121,7 @@ export interface QuizQuestion {
   terms: GlossaryTerm[];
   chart?: ChartVisualSpec;
   report?: ReportClippingData;
+  studyVisual?: StudyVisual;
   highlight?: ReportHighlight;
 }
 

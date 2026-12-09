@@ -1,7 +1,10 @@
 "use client";
 
+import { useLanguage } from "@/components/LanguageProvider";
 import React, { useEffect, useRef, useState } from "react";
+import { useOnline } from "./PwaControls";
 import { LEVELS, getLevelSpec } from "@/data/curriculum";
+import { localizeLevel } from "@/data/localizedCurriculum";
 import { computeStockPrice, loadLocalAIConfig } from "@/lib/storage";
 import { GameProgress, QuizQuestion } from "@/types/game";
 
@@ -33,6 +36,8 @@ export function MapView({
   onGoWrongLog: () => void;
   onOpenAISettings: () => void;
 }) {
+  const { t, language } = useLanguage();
+  const online = useOnline();
   const [introLevel, setIntroLevel] = useState<1 | 2 | 3 | 4 | 5 | null>(
     initialIntroLevel ?? null
   );
@@ -121,6 +126,7 @@ export function MapView({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           mode: "generate_question",
+          language,
           level: lvl,
           apiKey: cfg.apiKey || undefined,
           baseUrl: cfg.baseUrl || undefined,
@@ -132,28 +138,28 @@ export function MapView({
         setAiMissingKey(true);
         setAiError(data.message);
       } else if (!data.ok || !data.question) {
-        setAiError(data.message || "AI 出題失敗，請稍後再試");
+        setAiError(data.message || t("AI 出題失敗，請稍後再試"));
       } else {
         setIntroLevel(null);
         onStartAIPractice(lvl, data.question);
       }
     } catch {
-      setAiError("連線異常，無法呼叫 AI 出題接口");
+      setAiError(t("連線異常，無法呼叫 AI 出題接口"));
     } finally {
       setAiGenerating(false);
     }
   }
 
-  const activeIntroSpec = introLevel ? getLevelSpec(introLevel) : null;
+  const activeIntroSpec = introLevel ? localizeLevel(getLevelSpec(introLevel), language) : null;
   const activeIntroHigh = introLevel ? progress.highScores[introLevel] : undefined;
 
   return (
-    <div style={{ position: "relative", width: "100%", minHeight: "calc(100vh - 63px)" }}>
-      <div
+    <div style={{ position: "relative", width: "100%" }}>
+      <div className="map-layout"
         style={{
           maxWidth: 1280,
           margin: "0 auto",
-          padding: "32px 40px 48px",
+          padding: "32px var(--page-gutter) 48px",
           display: "flex",
           gap: 40,
           alignItems: "stretch",
@@ -163,6 +169,7 @@ export function MapView({
       >
         {/* Left Stats Column (280px) */}
         <aside
+          className="map-stats"
           style={{
             width: 280,
             flexShrink: 0,
@@ -177,13 +184,13 @@ export function MapView({
               color: "var(--muted)",
             }}
           >
-            你的學習股價
+            {t("你的學習股價")}
           </p>
           <p
             style={{
               fontFamily: "var(--font-display)",
               fontWeight: 700,
-              fontSize: 112,
+              fontSize: "clamp(56px, 9vw, 112px)",
               lineHeight: 1,
               color: "var(--ink)",
               marginTop: 2,
@@ -200,10 +207,10 @@ export function MapView({
             }}
           >
             {stockPrice === 0
-              ? "還沒開始，加油！"
+              ? t("還沒開始，加油！")
               : progress.todayGain > 0
-                ? `+${progress.todayGain} 今天`
-                : "繼續保持學習走勢！"}
+                ? t("+{0} 今天", progress.todayGain)
+                : t("繼續保持學習走勢！")}
           </p>
 
           <div style={{ height: 20 }} />
@@ -218,7 +225,7 @@ export function MapView({
             }}
           >
             <span style={{ fontSize: 14, fontWeight: 500, color: "var(--muted)" }}>
-              連續學習
+              {t("連續學習")}
             </span>
             <span
               style={{
@@ -227,7 +234,7 @@ export function MapView({
                 fontSize: 16,
               }}
             >
-              {progress.streakDays} 天
+              {progress.streakDays} {t("天")}
             </span>
           </div>
 
@@ -241,7 +248,7 @@ export function MapView({
             }}
           >
             <span style={{ fontSize: 14, fontWeight: 500, color: "var(--muted)" }}>
-              已通關
+              {t("已通關")}
             </span>
             <span
               style={{
@@ -264,7 +271,7 @@ export function MapView({
             }}
           >
             <span style={{ fontSize: 14, fontWeight: 500, color: "var(--muted)" }}>
-              最高單關
+              {t("最高單關")}
             </span>
             <span
               style={{
@@ -273,7 +280,7 @@ export function MapView({
                 fontSize: 16,
               }}
             >
-              {highestSingle > 0 ? `${highestSingle} 分` : "—"}
+              {highestSingle > 0 ? t("{0} 分", highestSingle) : "—"}
             </span>
           </div>
 
@@ -295,21 +302,21 @@ export function MapView({
             >
               {clearedCount === 0 ? (
                 <>
-                  從 L1 開始，
+                  {t("從 L1 開始，")}
                   <br />
-                  答對一題就長一根紅 K
+                  {t("答對一題就長一根紅 K")}
                 </>
               ) : (
                 <>
-                  答對一題＝一根紅 K
+                  {t("答對一題＝一根紅 K")}
                   <br />
-                  把股價推到 Level 5！
+                  {t("把股價推到 Level 5！")}
                 </>
               )}
             </p>
           </div>
 
-          <div style={{ flex: 1, minHeight: 80 }} />
+          <div className="map-stats-spacer" />
 
           {/* Bottom Wrong List Entry */}
           <button
@@ -327,7 +334,7 @@ export function MapView({
           >
             <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
               <span style={{ fontWeight: 700, fontSize: 17, color: "var(--ink)" }}>
-                錯題紀錄
+                {t("錯題紀錄")}
               </span>
               <span
                 style={{
@@ -337,10 +344,10 @@ export function MapView({
                 }}
               >
                 {progress.wrongLog.length === 0
-                  ? "還沒有錯題"
+                  ? t("還沒有錯題")
                   : pendingWrongCount > 0
-                    ? `${pendingWrongCount} 題待複習`
-                    : "全部解套了！"}
+                    ? t("{0} 題待複習", pendingWrongCount)
+                    : t("全部解套了！")}
               </span>
             </div>
             <span
@@ -357,7 +364,7 @@ export function MapView({
         </aside>
 
         {/* Right Stock Path Map (880px) */}
-        <div
+        <div className="map-path"
           style={{
             width: 880,
             height: 675,
@@ -373,7 +380,7 @@ export function MapView({
               color: "var(--ink)",
             }}
           >
-            你的學習走勢
+            {t("你的學習走勢")}
           </h2>
           <p
             style={{
@@ -382,7 +389,7 @@ export function MapView({
               marginTop: 6,
             }}
           >
-            每通過一關（≥ 80 分），股價就往上漲一段
+            {t("每通過一關（≥ 80 分），股價就往上漲一段")}
           </p>
 
           {/* Horizontal Price Gridlines */}
@@ -394,7 +401,7 @@ export function MapView({
               { y: 510, label: "100" },
             ] as const
           ).map((g) => (
-            <React.Fragment key={g.y}>
+            <div className="map-decoration" key={g.y}>
               <div
                 style={{
                   position: "absolute",
@@ -417,11 +424,12 @@ export function MapView({
               >
                 {g.label}
               </span>
-            </React.Fragment>
+            </div>
           ))}
 
           {/* Base Dashed SVG Path */}
           <img
+            className="map-decoration"
             src="/assets/map-path-line.svg"
             alt=""
             style={{
@@ -437,6 +445,7 @@ export function MapView({
           {/* Solid Ink Cleared Trend Overlay */}
           {solidPoints.length >= 2 && (
             <svg
+              className="map-decoration"
               width="880"
               height="674.5"
               viewBox="0 0 880 674.5"
@@ -458,7 +467,7 @@ export function MapView({
           )}
 
           {/* "現在在這裡 ↓" Callout above currentFrontier */}
-          <div
+          <div className="map-decoration"
             style={{
               position: "absolute",
               left: LEVEL_POSITIONS[currentFrontier].left + 12,
@@ -475,12 +484,13 @@ export function MapView({
                 whiteSpace: "nowrap",
               }}
             >
-              現在在這裡 ↓
+              {t("現在在這裡 ↓")}
             </span>
           </div>
 
           {/* 5 Level Nodes */}
-          {LEVELS.map((spec) => {
+          {LEVELS.map((levelSpec) => {
+            const spec = localizeLevel(levelSpec, language);
             const pos = LEVEL_POSITIONS[spec.level];
             const status = getTagStatus(spec.level);
             const unlocked = isLevelUnlocked(spec.level);
@@ -490,6 +500,7 @@ export function MapView({
             return (
               <div
                 key={spec.level}
+                className="map-level"
                 style={{
                   position: "absolute",
                   left: isCurrent ? pos.left - 19 : pos.left,
@@ -517,6 +528,7 @@ export function MapView({
                       });
                     }
                   }}
+                  aria-label={`${spec.code} ${spec.title}${unlocked ? "" : t("（尚未解鎖）")}`}
                   className={
                     status === "Current"
                       ? "v3-level-tag v3-level-tag--current"
@@ -549,7 +561,7 @@ export function MapView({
                         whiteSpace: "nowrap",
                       }}
                     >
-                      最高 {best} 分
+                      {t("最高")} {best} {t("分")}
                     </span>
                   ) : (
                     <span
@@ -560,7 +572,7 @@ export function MapView({
                         whiteSpace: "nowrap",
                       }}
                     >
-                      可挑戰
+                      {t("可挑戰")}
                     </span>
                   )
                 ) : (
@@ -572,7 +584,7 @@ export function MapView({
                       whiteSpace: "nowrap",
                     }}
                   >
-                    通過 L{spec.level - 1} 解鎖
+                    {t("通過 L")}{spec.level - 1} {t("解鎖")}
                   </span>
                 )}
 
@@ -585,10 +597,10 @@ export function MapView({
                       setAiMissingKey(false);
                       setIntroLevel(spec.level);
                     }}
-                    className="v3-btn v3-btn--primary v3-btn--default"
+                    className="v3-btn v3-btn--primary v3-btn--default map-level-start"
                     style={{ marginTop: 4, padding: "12px 24px" }}
                   >
-                    開始挑戰
+                    {t("開始挑戰")}
                   </button>
                 )}
               </div>
@@ -599,7 +611,7 @@ export function MapView({
           {lockedPopover && (
             <div
               ref={lockedRef}
-              className="anim-fade"
+              className="anim-fade map-locked-popover"
               style={{
                 position: "absolute",
                 left: lockedPopover.left,
@@ -630,7 +642,7 @@ export function MapView({
                     color: "var(--ink)",
                   }}
                 >
-                  L{lockedPopover.level} 還沒解鎖
+                  L{lockedPopover.level} {t("還沒解鎖")}
                 </span>
                 <button
                   type="button"
@@ -646,8 +658,7 @@ export function MapView({
                 </button>
               </div>
               <p style={{ fontSize: 14, color: "var(--muted)", lineHeight: 1.5 }}>
-                先通過 L{currentFrontier} {getLevelSpec(currentFrontier).title}（80
-                分以上）就能解鎖。
+                {t("先通過 L{0} {1}（80 分以上）就能解鎖。", currentFrontier, localizeLevel(getLevelSpec(currentFrontier), language).title)}
               </p>
               <div>
                 <button
@@ -658,7 +669,7 @@ export function MapView({
                   }}
                   className="v3-btn v3-btn--primary v3-btn--small"
                 >
-                  去挑戰 L{currentFrontier}
+                  {t("去挑戰 L")}{currentFrontier}
                 </button>
               </div>
             </div>
@@ -680,7 +691,7 @@ export function MapView({
           onClick={() => setIntroLevel(null)}
         >
           <aside
-            className="anim-slide-right"
+            className="anim-slide-right level-intro"
             onClick={(e) => e.stopPropagation()}
             style={{
               width: "100%",
@@ -688,7 +699,7 @@ export function MapView({
               height: "100%",
               backgroundColor: "var(--paper)",
               borderLeft: "1.5px solid var(--ink)",
-              padding: "32px 36px",
+              padding: "24px var(--panel-gutter)",
               display: "flex",
               flexDirection: "column",
               gap: 16,
@@ -710,7 +721,7 @@ export function MapView({
                   color: "var(--muted)",
                 }}
               >
-                關卡介紹
+                {t("關卡介紹")}
               </span>
               <button
                 type="button"
@@ -727,7 +738,7 @@ export function MapView({
                   fontWeight: 700,
                   fontSize: 14,
                 }}
-                aria-label="關閉關卡介紹"
+                aria-label={t("關閉關卡介紹")}
               >
                 ✕
               </button>
@@ -772,7 +783,7 @@ export function MapView({
                 gap: 8,
               }}
             >
-              <p style={{ fontWeight: 700, fontSize: 15 }}>學習目標</p>
+              <p style={{ fontWeight: 700, fontSize: 15 }}>{t("學習目標")}</p>
               {activeIntroSpec.goals.map((g, idx) => (
                 <div key={idx} style={{ display: "flex", gap: 12 }}>
                   <span
@@ -792,13 +803,13 @@ export function MapView({
 
             <div style={{ fontSize: 14 }}>
               {[
-                ["題數", "5 題"],
-                ["題目形式", "四選一"],
-                ["計分", "每題 20 分"],
-                ["通關門檻", "80 分"],
+                [t("題數"), t("5 題")],
+                [t("題目形式"), t("四選一")],
+                [t("計分"), t("每題 20 分")],
+                [t("通關門檻"), t("80 分")],
                 [
-                  "你的最高分",
-                  typeof activeIntroHigh === "number" ? `${activeIntroHigh} 分` : "—",
+                  t("你的最高分"),
+                  typeof activeIntroHigh === "number" ? t("{0} 分", activeIntroHigh) : "—",
                 ],
               ].map(([k, v]) => (
                 <div
@@ -831,7 +842,7 @@ export function MapView({
               }}
             >
               <p style={{ fontSize: 13, color: "var(--muted)" }}>
-                提醒：中途離開不會保留這次的作答進度
+                {t("提醒：中途離開不會保留這次的作答進度")}
               </p>
             </div>
 
@@ -856,7 +867,7 @@ export function MapView({
                     className="v3-btn v3-btn--secondary v3-btn--small"
                     style={{ alignSelf: "flex-start" }}
                   >
-                    開啟 AI 設定貼上 Key
+                    {t("開啟 AI 設定貼上 Key")}
                   </button>
                 )}
               </div>
@@ -875,19 +886,19 @@ export function MapView({
                 className="v3-btn v3-btn--primary v3-btn--default"
                 style={{ width: "100%" }}
               >
-                開始挑戰
+                {t("開始挑戰")}
               </button>
 
               <button
                 type="button"
-                disabled={aiGenerating}
+                disabled={aiGenerating || !online}
                 onClick={() => handleGenerateAIQuestion(activeIntroSpec.level)}
                 className="v3-btn v3-btn--secondary v3-btn--small"
                 style={{ width: "100%" }}
               >
                 {aiGenerating
-                  ? "AI 正在為本關命題中…"
-                  : `AI 即時出題加練（${activeIntroSpec.code} 單題練習）`}
+                  ? t("AI 正在為本關命題中…")
+                  : t("AI 即時出題加練（{0} 單題練習）", activeIntroSpec.code)}
               </button>
             </div>
           </aside>

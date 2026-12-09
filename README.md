@@ -13,6 +13,18 @@ npm run dev
 
 - **課堂展示全解鎖模式**：在網址後方加上 `?demo`（即 `http://localhost:3000/?demo`），即可直接解鎖 L1～L5 所有關卡（方便直接展示 L4、L5 投顧報告閱讀題）。
 
+## 安裝和離線使用
+
+```bash
+npm run build
+npm start
+```
+
+PWA 在正式版本啟用。電腦可用 `http://localhost:3000` 驗證，手機請開啟以 HTTPS 部署的網址。
+Chrome 或 Edge 可透過網址列的安裝圖示或「安裝白股精」按鈕安裝。iPhone 或 iPad 可在 Safari 的分享選單選「加入主畫面」。
+
+第一次請在線上開啟網站，等瀏覽器完成離線快取。之後可離線開啟網站、完成內建題目、查看解析和複習錯題。進度儲存在目前裝置。AI 助教、即時出題和 AI 連線測試需要網路。
+
 ## 串接學校 Anthropic AI API
 
 預設端口已設定為：`https://www.myai168.com/nccu/api/anthropic`

@@ -1,9 +1,11 @@
 "use client";
 
+import { LanguageSelect, useLanguage } from "@/components/LanguageProvider";
 import React, { useEffect, useState } from "react";
 import { getLevelSpec } from "@/data/curriculum";
+import { localizeLevel, localizeQuestion } from "@/data/localizedCurriculum";
 import { GlossaryTerm, LevelSpec, QuizQuestion } from "@/types/game";
-import { QuestionChartCard, ReportClippingPane } from "./ChartAndReport";
+import { QuestionStudyVisual } from "./StudyVisual";
 import {
   AITutorBox,
   CandleK,
@@ -37,7 +39,8 @@ export function QuizSessionView({
   onAbortQuiz: () => void;
   onOpenAISettings: () => void;
 }) {
-  const spec: LevelSpec = getLevelSpec(level);
+  const { t, language } = useLanguage();
+  const spec: LevelSpec = localizeLevel(getLevelSpec(level), language);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -50,7 +53,8 @@ export function QuizSessionView({
     rect: DOMRect | null;
   } | null>(null);
 
-  const currentQ = questions[currentIdx];
+  const originalQuestion = questions[currentIdx];
+  const currentQ = localizeQuestion(originalQuestion, language);
   const answeredCount = records.length;
   const currentRunScore = records.reduce(
     (sum, r) => sum + (r.isCorrect ? 20 : 0),
@@ -93,7 +97,7 @@ export function QuizSessionView({
     if (selectedIdx === null || submitted) return;
     const isCorrect = selectedIdx === currentQ.answer;
     const nextRecord: QuestionRunRecord = {
-      question: currentQ,
+      question: originalQuestion,
       selectedOptionIndex: selectedIdx,
       isCorrect,
     };
@@ -102,7 +106,7 @@ export function QuizSessionView({
     setSubmitted(true);
 
     if (!isCorrect && !isSingleAIPractice) {
-      onRecordWrongAnswer(currentQ, selectedIdx);
+      onRecordWrongAnswer(originalQuestion, selectedIdx);
     }
   }
 
@@ -117,6 +121,7 @@ export function QuizSessionView({
       return;
     }
     setCurrentIdx((prev) => prev + 1);
+    window.scrollTo({ top: 0, behavior: "instant" });
     setSelectedIdx(null);
     setSubmitted(false);
     setShowFullExplain(false);
@@ -125,12 +130,12 @@ export function QuizSessionView({
   const letters = ["A", "B", "C", "D"] as const;
   const lastRecord = submitted ? records[records.length - 1] : null;
   const isCurrentCorrect = Boolean(lastRecord?.isCorrect);
-  const isReportQuestion = currentQ.type === "report" && Boolean(currentQ.report);
+  const isReportQuestion = currentQ.type === "report" && Boolean(currentQ.report || currentQ.studyVisual);
 
   return (
     <div
       style={{
-        minHeight: "100vh",
+        minHeight: "var(--screen-height)",
         display: "flex",
         flexDirection: "column",
         backgroundColor: "var(--paper)",
@@ -138,10 +143,11 @@ export function QuizSessionView({
     >
       {/* Quiz Header */}
       <header
+        className="session-header"
         style={{
           width: "100%",
           borderBottom: "1.5px solid var(--ink)",
-          padding: "14px 40px",
+          padding: "14px var(--page-gutter)",
           display: "flex",
           alignItems: "center",
           gap: 20,
@@ -164,15 +170,15 @@ export function QuizSessionView({
             fontSize: 16,
             flexShrink: 0,
           }}
-          aria-label="離開本關"
+          aria-label={t("離開本關")}
         >
           ✕
         </button>
 
         {/* K-bar Progress */}
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <div className="session-candles" style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <span style={{ fontSize: 13, fontWeight: 500, color: "var(--muted)" }}>
-            {isSingleAIPractice ? "AI 加練" : "本關走勢"}
+            {isSingleAIPractice ? t("AI 加練") : t("本關走勢")}
           </span>
           {questions.map((q, i) => {
             const rec = records[i];
@@ -201,12 +207,12 @@ export function QuizSessionView({
           </span>
         </div>
 
-        <div style={{ flex: 1 }} />
+        <div className="session-header-spacer" style={{ flex: 1 }} />
 
         {!isSingleAIPractice && (
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <span style={{ fontSize: 13, fontWeight: 500, color: "var(--muted)" }}>
-              學習股價
+              {t("學習股價")}
             </span>
             <span
               style={{
@@ -254,16 +260,18 @@ export function QuizSessionView({
             {spec.code} {spec.title}
           </span>
         </div>
+        <LanguageSelect />
       </header>
 
       {/* Main Question Body */}
       <main
+        className="question-layout"
         style={{
           flex: 1,
           width: "100%",
           maxWidth: 1280,
           margin: "0 auto",
-          padding: isReportQuestion ? "28px 80px" : "36px 40px 28px",
+          padding: isReportQuestion ? "28px var(--wide-gutter)" : "36px var(--page-gutter) 28px",
           display: "flex",
           justifyContent: isReportQuestion ? "space-between" : "center",
           alignItems: "flex-start",
@@ -271,13 +279,9 @@ export function QuizSessionView({
         }}
       >
         {/* Left Report Clipping (L4 / L5 Report Questions) */}
-        {isReportQuestion && currentQ.report && (
-          <div style={{ flex: "1 1 540px", maxWidth: 592 }}>
-            <ReportClippingPane
-              report={currentQ.report}
-              highlight={currentQ.highlight}
-              showHighlight={submitted}
-            />
+        {isReportQuestion && (
+          <div className="question-report" style={{ flex: "1 1 540px", maxWidth: 592 }}>
+            <QuestionStudyVisual key={currentQ.id} question={currentQ} submitted={submitted} />
           </div>
         )}
 
@@ -335,11 +339,15 @@ export function QuizSessionView({
               Q{currentIdx + 1}
             </span>
             <span style={{ fontSize: 13, color: "var(--muted)" }}>
-              第 {currentIdx + 1} 題 / 共 {questions.length} 題
+              {t("第 {0} 題 / 共 {1} 題", currentIdx + 1, questions.length)}
             </span>
           </div>
 
           {/* Question Stem */}
+          {currentQ.type === "chart" && currentQ.studyVisual && (
+            <QuestionStudyVisual question={currentQ} submitted={submitted} />
+          )}
+
           <h2
             style={{
               fontFamily: "var(--font-huninn)",
@@ -378,7 +386,7 @@ export function QuizSessionView({
 
           {/* Chart / Table visual for L2 & L3 chart questions */}
           {currentQ.type === "chart" && currentQ.chart && (
-            <QuestionChartCard chart={currentQ.chart} />
+            <QuestionStudyVisual question={currentQ} submitted={submitted} />
           )}
 
           {/* 4 Options (V3/Option) */}
@@ -401,10 +409,10 @@ export function QuizSessionView({
               } else {
                 if (idx === currentQ.answer) {
                   optClass += " v3-option--correct";
-                  rightBadge = "✓ 正確答案";
+                  rightBadge = t("✓ 正確答案");
                 } else if (idx === selectedIdx) {
                   optClass += " v3-option--wrong";
-                  rightBadge = "✕ 你的選擇";
+                  rightBadge = t("✕ 你的選擇");
                 }
               }
 
@@ -461,7 +469,7 @@ export function QuizSessionView({
             width: "100%",
             borderTop: "1px solid var(--line)",
             backgroundColor: "var(--paper)",
-            padding: "18px 80px",
+            padding: "18px var(--wide-gutter)",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -469,10 +477,10 @@ export function QuizSessionView({
         >
           <span style={{ fontSize: 14, color: "var(--muted)" }}>
             {isReportQuestion
-              ? "先讀報告，再作答（點報告可放大檢視）"
+              ? t("先讀報告，再作答。報告可放大檢視。")
               : currentQ.terms.length > 0
-                ? "看不懂的詞？點底線字就有白話解釋"
-                : "選一個最符合的答案，再點確認答案"}
+                ? t("看不懂的詞？點底線字就有白話解釋")
+                : t("選一個最符合的答案，再點確認答案")}
           </span>
           <button
             type="button"
@@ -480,12 +488,12 @@ export function QuizSessionView({
             onClick={handleConfirmSubmit}
             className="v3-btn v3-btn--primary v3-btn--default"
           >
-            確認答案
+            {t("確認答案")}
           </button>
         </footer>
       ) : (
         <footer
-          className="anim-slide-up"
+          className="anim-slide-up question-feedback"
           style={{
             width: "100%",
             backgroundColor: isCurrentCorrect
@@ -494,7 +502,7 @@ export function QuizSessionView({
             borderTop: isCurrentCorrect
               ? "1.5px solid var(--red)"
               : "1.5px solid var(--slate)",
-            padding: "24px 80px",
+            padding: "24px var(--wide-gutter)",
           }}
         >
           <div
@@ -533,11 +541,11 @@ export function QuizSessionView({
                 >
                   {consecutiveCorrect >= 3
                     ? isSingleAIPractice
-                      ? "連三紅！答對了"
-                      : "連三紅！學習股價 +20"
+                      ? t("連三紅！答對了")
+                      : t("連三紅！學習股價 +20")
                     : isSingleAIPractice
-                      ? "答對了！觀念很穩"
-                      : "答對了！學習股價 +20"}
+                      ? t("答對了！觀念很穩")
+                      : t("答對了！學習股價 +20")}
                 </h3>
               ) : (
                 <>
@@ -549,7 +557,7 @@ export function QuizSessionView({
                       color: "var(--slate-dark)",
                     }}
                   >
-                    差一點！這題先套牢，答對就解套
+                    {t("差一點！這題先套牢，答對就解套")}
                   </h3>
                   <div
                     style={{
@@ -566,7 +574,7 @@ export function QuizSessionView({
                         color: "var(--muted)",
                       }}
                     >
-                      正確答案
+                      {t("正確答案")}
                     </span>
                     <span
                       style={{
@@ -592,7 +600,7 @@ export function QuizSessionView({
               )}
 
               <p style={{ fontSize: 15, color: "var(--ink)", lineHeight: 1.55 }}>
-                {isCurrentCorrect ? "為什麼：" : "簡單說："}
+                {isCurrentCorrect ? t("為什麼：") : t("簡單說：")}
                 <TermHighlightText
                   text={currentQ.explain_short}
                   terms={currentQ.terms}
@@ -612,7 +620,7 @@ export function QuizSessionView({
                     textUnderlineOffset: 3,
                   }}
                 >
-                  {showFullExplain ? "收合完整解析 ↑" : "看完整解析 ↓"}
+                  {showFullExplain ? t("收合完整解析 ↑") : t("看完整解析 ↓")}
                 </button>
               </div>
 
@@ -629,7 +637,7 @@ export function QuizSessionView({
                     color: "var(--ink)",
                   }}
                 >
-                  <p>
+                  <p className="study-explanation">
                     <TermHighlightText
                       text={currentQ.explain_full}
                       terms={currentQ.terms}
@@ -649,7 +657,7 @@ export function QuizSessionView({
                       }}
                     >
                       <span style={{ fontSize: 12, color: "var(--muted)" }}>
-                        本題名詞小卡：
+                        {t("本題名詞小卡：")}
                       </span>
                       {currentQ.terms.slice(0, 2).map((t) => (
                         <button
@@ -693,12 +701,12 @@ export function QuizSessionView({
                 className="v3-btn v3-btn--primary v3-btn--default"
               >
                 {isSingleAIPractice
-                  ? "完成加練，回地圖"
+                  ? t("完成加練，回地圖")
                   : currentIdx + 1 >= questions.length
-                    ? "看收盤報告"
+                    ? t("看收盤報告")
                     : isCurrentCorrect
-                      ? "下一題"
-                      : "我懂了，下一題"}
+                      ? t("下一題")
+                      : t("我懂了，下一題")}
               </button>
             </div>
           </div>
@@ -730,7 +738,7 @@ export function QuizSessionView({
           onClick={() => setShowExitModal(false)}
         >
           <div
-            className="anim-fade"
+            className="anim-fade scrollable-dialog"
             onClick={(e) => e.stopPropagation()}
             style={{
               width: "100%",
@@ -739,7 +747,7 @@ export function QuizSessionView({
               border: "1.5px solid var(--ink)",
               borderRadius: 6,
               boxShadow: "var(--shadow-modal)",
-              padding: "28px 32px",
+              padding: "24px var(--panel-gutter)",
               display: "flex",
               flexDirection: "column",
               gap: 12,
@@ -753,10 +761,10 @@ export function QuizSessionView({
                 color: "var(--ink)",
               }}
             >
-              現在離開，這關要從頭來過
+              {t("現在離開，這關要從頭來過")}
             </h3>
             <p style={{ fontSize: 15, color: "var(--muted)", lineHeight: 1.5 }}>
-              你已經答了 {answeredCount} 題，離開後不會保留這次的作答進度。
+              {t("你已經答了 {0} 題，離開後不會保留這次的作答進度。", answeredCount)}
             </p>
             <div
               style={{
@@ -771,14 +779,14 @@ export function QuizSessionView({
                 onClick={onAbortQuiz}
                 className="v3-btn v3-btn--secondary v3-btn--default"
               >
-                離開
+                {t("離開")}
               </button>
               <button
                 type="button"
                 onClick={() => setShowExitModal(false)}
                 className="v3-btn v3-btn--primary v3-btn--default"
               >
-                繼續作答
+                {t("繼續作答")}
               </button>
             </div>
           </div>
@@ -810,7 +818,8 @@ export function ClosingSummaryView({
   onNextLevel: (nextLvl: 1 | 2 | 3 | 4 | 5) => void;
   onGoWrongLog: () => void;
 }) {
-  const spec = getLevelSpec(level);
+  const { t, language } = useLanguage();
+  const spec = localizeLevel(getLevelSpec(level), language);
   const correctCount = records.filter((r) => r.isCorrect).length;
   const score = correctCount * 20;
   const passed = score >= 80;
@@ -825,9 +834,9 @@ export function ClosingSummaryView({
       style={{
         maxWidth: 1280,
         margin: "0 auto",
-        padding: "48px 80px 64px",
+        padding: "48px var(--wide-gutter) 64px",
         display: "flex",
-        gap: 72,
+        gap: "clamp(32px, 5vw, 72px)",
         alignItems: "flex-start",
         flexWrap: "wrap",
       }}
@@ -835,7 +844,7 @@ export function ClosingSummaryView({
       {/* Left Closing Summary (460px) */}
       <div
         style={{
-          width: 460,
+          width: "min(100%, 460px)",
           position: "relative",
           display: "flex",
           flexDirection: "column",
@@ -851,7 +860,7 @@ export function ClosingSummaryView({
             color: "var(--muted)",
           }}
         >
-          {spec.code} {spec.title} ・ 收盤報告
+          {spec.code} {spec.title} {t("・ 收盤報告")}
         </p>
 
         <div
@@ -866,7 +875,7 @@ export function ClosingSummaryView({
             style={{
               fontFamily: "var(--font-display)",
               fontWeight: 700,
-              fontSize: 150,
+              fontSize: "clamp(76px, 13vw, 150px)",
               lineHeight: 1,
               color: "var(--ink)",
             }}
@@ -880,12 +889,12 @@ export function ClosingSummaryView({
               color: "var(--ink)",
             }}
           >
-            分
+            {t("分")}
           </span>
 
           {/* Stamp 合格 (when passed) OR Mascot 小白 (when failed, per Figma rule) */}
           {passed ? (
-            <div
+            <div className="summary-stamp"
               style={{
                 position: "absolute",
                 left: 235,
@@ -908,11 +917,11 @@ export function ClosingSummaryView({
                   whiteSpace: "nowrap",
                 }}
               >
-                合格
+                {t("合格")}
               </span>
             </div>
           ) : (
-            <div
+            <div className="summary-mascot"
               style={{
                 position: "absolute",
                 left: 265,
@@ -920,7 +929,7 @@ export function ClosingSummaryView({
                 pointerEvents: "none",
               }}
             >
-              <Mascot size={120} />
+              <Mascot size="clamp(76px, 22vw, 120px)" />
             </div>
           )}
         </div>
@@ -935,14 +944,14 @@ export function ClosingSummaryView({
         >
           {passed
             ? level < 5
-              ? `通關！Level ${level + 1} 已解鎖`
-              : "全數通關！五關收盤大滿貫"
-            : `差一點！再對 ${neededMore} 題就通關`}
+              ? t("通關！Level {0} 已解鎖", level + 1)
+              : t("全數通關！五關收盤大滿貫")
+            : t("差一點！再對 {0} 題就通關", neededMore)}
         </h2>
 
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <span style={{ fontSize: 14, fontWeight: 500, color: "var(--muted)" }}>
-            學習股價
+            {t("學習股價")}
           </span>
           <span
             style={{
@@ -967,12 +976,12 @@ export function ClosingSummaryView({
               </span>
             ) : (
               <span style={{ fontSize: 13, color: "var(--muted)" }}>
-                已保留最高分
+                {t("已保留最高分")}
               </span>
             )
           ) : (
             <span style={{ fontSize: 14, color: "var(--muted)" }}>
-              未通關不計入
+              {t("未通關不計入")}
             </span>
           )}
         </div>
@@ -990,7 +999,7 @@ export function ClosingSummaryView({
           }}
         >
           <span style={{ fontSize: 13, fontWeight: 500, color: "var(--muted)" }}>
-            本關走勢
+            {t("本關走勢")}
           </span>
           {records.map((r, i) => (
             <CandleK
@@ -1011,7 +1020,7 @@ export function ClosingSummaryView({
               onClick={onBackToMap}
               className="v3-btn v3-btn--secondary v3-btn--default"
             >
-              回關卡地圖
+              {t("回關卡地圖")}
             </button>
             {level < 5 ? (
               <button
@@ -1019,7 +1028,7 @@ export function ClosingSummaryView({
                 onClick={() => onNextLevel((level + 1) as 1 | 2 | 3 | 4 | 5)}
                 className="v3-btn v3-btn--primary v3-btn--default"
               >
-                前往 L{level + 1}
+                {t("前往 L")}{level + 1}
               </button>
             ) : (
               <button
@@ -1027,7 +1036,7 @@ export function ClosingSummaryView({
                 onClick={onGoWrongLog}
                 className="v3-btn v3-btn--primary v3-btn--default"
               >
-                查看錯題紀錄
+                {t("查看錯題紀錄")}
               </button>
             )}
           </div>
@@ -1038,21 +1047,21 @@ export function ClosingSummaryView({
               onClick={onGoWrongLog}
               className="v3-btn v3-btn--secondary v3-btn--default"
             >
-              看錯題紀錄
+              {t("看錯題紀錄")}
             </button>
             <button
               type="button"
               onClick={onRetryLevel}
               className="v3-btn v3-btn--primary v3-btn--default"
             >
-              重新挑戰
+              {t("重新挑戰")}
             </button>
           </div>
         )}
       </div>
 
       {/* Right Per-question Results */}
-      <div style={{ flex: "1 1 480px", minWidth: 320 }}>
+      <div style={{ flex: "1 1 480px", minWidth: 0 }}>
         <div
           style={{
             borderBottom: "1.5px solid var(--ink)",
@@ -1062,7 +1071,7 @@ export function ClosingSummaryView({
             alignItems: "center",
           }}
         >
-          <span style={{ fontWeight: 700, fontSize: 15 }}>每題結果</span>
+          <span style={{ fontWeight: 700, fontSize: 15 }}>{t("每題結果")}</span>
           <span
             style={{
               fontFamily: "var(--font-mono)",
@@ -1070,7 +1079,7 @@ export function ClosingSummaryView({
               fontSize: 14,
             }}
           >
-            答對 {correctCount} / {records.length}
+            {t("答對")} {correctCount} / {records.length}
           </span>
         </div>
 
@@ -1104,7 +1113,7 @@ export function ClosingSummaryView({
                 color: rec.isCorrect ? "var(--ink)" : "var(--slate)",
               }}
             >
-              {rec.question.stem}
+              {localizeQuestion(rec.question, language).stem}
             </span>
             <span
               style={{
@@ -1114,7 +1123,7 @@ export function ClosingSummaryView({
                 whiteSpace: "nowrap",
               }}
             >
-              {rec.isCorrect ? "✓ +20" : "✕ 已加入錯題紀錄"}
+              {rec.isCorrect ? "✓ +20" : t("✕ 已加入錯題紀錄")}
             </span>
           </div>
         ))}
@@ -1134,7 +1143,7 @@ export function ClosingSummaryView({
                 color: "var(--muted)",
               }}
             >
-              {wrongLabels.join("、")} 已加入錯題紀錄，之後答對就會標記為已複習
+              {wrongLabels.join("、")} {t("已加入錯題紀錄，之後答對就會標記為已複習")}
             </p>
           </div>
         )}

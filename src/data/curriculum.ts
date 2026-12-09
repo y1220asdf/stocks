@@ -1,4 +1,7 @@
 import { LevelSpec, QuizQuestion } from "@/types/game";
+import { QUESTIONS } from "./updatedQuestions";
+
+export { QUESTIONS } from "./updatedQuestions";
 
 export const LEVELS: LevelSpec[] = [
   {
@@ -8,57 +11,58 @@ export const LEVELS: LevelSpec[] = [
     formatLabel: "文字選擇題",
     goals: [
       "知道買股票＝成為公司的股東",
-      "分得清股票、股利、公司債的差別",
-      "認識上市、上櫃和買股票的風險",
+      "理解股票市場的用途與供需如何影響股價",
+      "換算一張股票的股數及買入金額",
     ],
   },
   {
     level: 2,
     code: "L2",
     title: "股市資訊與交易",
-    formatLabel: "文字、圖表選擇題",
+    formatLabel: "行情與圖表選擇題",
     goals: [
-      "看懂 K 線、成交量等基本盤面資訊",
-      "了解下單和零股交易怎麼運作",
-      "認識漲跌幅限制與交易時間",
+      "讀懂股票行情和台股紅綠 K 線",
+      "理解移動平均線代表什麼",
+      "比較收盤價與成交量的變化",
     ],
   },
   {
     level: 3,
     code: "L3",
-    title: "財務指標",
-    formatLabel: "觀念、計算選擇題",
+    title: "財務指標與公司評價",
+    formatLabel: "觀念、圖表與計算選擇題",
     goals: [
-      "認識 EPS、本益比、殖利率等常見指標",
-      "能用簡單計算比較公司的獲利能力",
-      "理解指標背後的意義與限制",
+      "分辨營收、毛利率與每股盈餘的意義",
+      "計算 EPS 和本益比，比較不同公司",
+      "綜合財務指標判讀獲利變化",
     ],
   },
   {
     level: 4,
     code: "L4",
-    title: "投顧報告基礎閱讀",
+    title: "投顧報告閱讀入門",
     formatLabel: "報告片段＋觀念選擇題",
     goals: [
-      "找得出投顧報告裡的投資評等與目標價",
-      "看懂營收、毛利率與年增率（YoY）表格",
-      "分辨歷史實際值（A）與分析師預估值（F）",
+      "讀懂投資評等並計算目標價的潛在漲幅",
+      "分辨實際數據（A）與分析師預估值（E）",
+      "用預估 EPS 推算目標價，辨認報告中的風險",
     ],
   },
   {
     level: 5,
     code: "L5",
     title: "投顧報告綜合判讀",
-    formatLabel: "報告片段＋選擇題",
+    formatLabel: "完整報告與情境選擇題",
     goals: [
-      "綜合目前股價與目標價評估潛在空間",
-      "從預估 EPS 反推報告隱含的目標本益比",
-      "看懂亮麗數字背後的假設前提與風險警訊",
+      "從同一份投顧報告找出成長數據與原因",
+      "試算 EPS 或本益比下修後的新目標價",
+      "綜合出貨、客戶集中與估值假設評估風險",
     ],
   },
 ];
 
-export const QUESTIONS: QuizQuestion[] = [
+// Keep earlier questions available to existing wrong-answer records.
+const LEGACY_QUESTIONS: QuizQuestion[] = [
   // ==================== LEVEL 1: 股票基本知識 ====================
   {
     id: "L1-Q1",
@@ -542,8 +546,8 @@ export const QUESTIONS: QuizQuestion[] = [
     id: "L4-Q1",
     level: 4,
     type: "report",
-    stem: "根據左方投顧報告內容，分析師給予「晶曜半導體（2499）」的投資評等為何？",
-    hint: "提示：評等通常寫在報告第一頁的右上角摘要框裡",
+    stem: "根據投顧報告內容，分析師給予「晶曜半導體（2499）」的投資評等為何？",
+    hint: "提示：評等通常寫在報告標頭的評等欄裡",
     report: {
       broker: "白股投顧研究部",
       date: "2026/11",
@@ -568,14 +572,7 @@ export const QUESTIONS: QuizQuestion[] = [
       ],
       riskNote: "主要風險：終端伺服器拉貨遞延、晶圓代工報價調漲、匯率大幅波動。",
     },
-    highlight: {
-      x: 61,
-      y: 3.5,
-      w: 36,
-      h: 13.5,
-      label: "投資評等：買進（Buy）",
-      calloutPosition: "bottom",
-    },
+    highlight: "rating",
     options: [
       "買進（Buy）",
       "中立（Neutral / Hold）",
@@ -584,7 +581,7 @@ export const QUESTIONS: QuizQuestion[] = [
     ],
     answer: 0,
     explain_short:
-      "看左邊黃框：報告第一頁右上角的「投資評等」寫著買進（Buy），代表分析師認為股價還有顯著上漲空間。",
+      "看黃框：報告標頭的「投資評等」寫著買進（Buy），代表分析師認為股價還有顯著上漲空間。",
     explain_full:
       "券商投顧報告的第一頁上方通常會列出「投資評等（Rating）」：常見分為「買進／增加持股（Buy / Outperform）」、「中立／持有（Neutral / Hold）」與「賣出／減碼（Sell / Underperform）」。一般投顧給予「買進」評等，通常代表分析師預估未來 6–12 個月目標價距離目前股價仍有 15% 以上的潛在上漲空間。",
     terms: [
@@ -627,13 +624,7 @@ export const QUESTIONS: QuizQuestion[] = [
       ],
       riskNote: "主要風險：終端伺服器拉貨遞延、晶圓代工報價調漲、匯率大幅波動。",
     },
-    highlight: {
-      x: 3.5,
-      y: 18.5,
-      w: 93,
-      h: 11,
-      calloutPosition: "bottom",
-    },
+    highlight: "price-strip",
     options: [
       "目標價 150 元，潛在空間 0%",
       "目標價 195 元，潛在上漲空間 +30.0%",
@@ -642,7 +633,7 @@ export const QUESTIONS: QuizQuestion[] = [
     ],
     answer: 1,
     explain_short:
-      "看左邊黃框資訊列：目前股價 NT$ 150、目標價 NT$ 195，潛在漲幅為 (195 - 150) ÷ 150 ＝ +30.0%。",
+      "看黃框資訊列：目前股價 NT$ 150、目標價 NT$ 195，潛在漲幅為 (195 - 150) ÷ 150 ＝ +30.0%。",
     explain_full:
       "報告標頭下方會並列「撰稿時股價（Current Price）」與「目標價（Target Price）」。這裡分析師以報告發布時的 150 元為基準，推算未來 12 個月合理目標價為 195 元，潛在空間 +30.0%。讀報告時一定要順手核對「報告發布日期」與「現在真實股價」：如果今天股價已經漲到 195 元，潛在空間其實就已經反應完畢囉！",
     terms: [
@@ -685,13 +676,7 @@ export const QUESTIONS: QuizQuestion[] = [
       ],
       riskNote: "主要風險：終端伺服器拉貨遞延、晶圓代工報價調漲、匯率大幅波動。",
     },
-    highlight: {
-      x: 3.5,
-      y: 38.5,
-      w: 93,
-      h: 8,
-      calloutPosition: "bottom",
-    },
+    highlight: "revenue-summary",
     options: [
       "比上一季（今年 Q2）營收增加 28%",
       "比去年同期（去年 Q3）營收年增 28%",
@@ -743,13 +728,7 @@ export const QUESTIONS: QuizQuestion[] = [
       ],
       riskNote: "主要風險：終端伺服器拉貨遞延、晶圓代工報價調漲、匯率大幅波動。",
     },
-    highlight: {
-      x: 74,
-      y: 62.5,
-      w: 22,
-      h: 24,
-      calloutPosition: "top",
-    },
+    highlight: "forecast-column",
     options: [
       "Final：已經政府查核定案、絕對不會變動的最終獲利",
       "Forecast：分析師根據產業假設推估的「未來預估值」，並非既定事實",
@@ -801,13 +780,7 @@ export const QUESTIONS: QuizQuestion[] = [
       ],
       riskNote: "主要風險：終端伺服器拉貨遞延、晶圓代工報價調漲、匯率大幅波動。",
     },
-    highlight: {
-      x: 3.5,
-      y: 88.5,
-      w: 93,
-      h: 9,
-      calloutPosition: "top",
-    },
+    highlight: "risk",
     options: [
       "客戶拉貨比預期更積極",
       "終端伺服器拉貨遞延，或上游晶圓代工報價調漲壓縮毛利率",
@@ -835,7 +808,7 @@ export const QUESTIONS: QuizQuestion[] = [
     id: "L5-Q1",
     level: 5,
     type: "report",
-    stem: "閱讀左方「海風航運（2688）」報告：分析師預估 2026E EPS 高達 12 元，為什麼評等卻只給「中立（Neutral）」？",
+    stem: "閱讀「海風航運（2688）」報告：分析師預估 2026E EPS 高達 12 元，為什麼評等卻只給「中立（Neutral）」？",
     hint: "提示：對比一下「目前股價 vs 目標價」，再看看表格裡 2027F 的獲利趨勢是往上還是往下！",
     report: {
       broker: "政大證券投顧",
@@ -861,13 +834,7 @@ export const QUESTIONS: QuizQuestion[] = [
       ],
       riskNote: "主要風險：全球運力過剩幅度超預期、燃油成本上升、地緣關稅衝擊貨量。",
     },
-    highlight: {
-      x: 3.5,
-      y: 51,
-      w: 93,
-      h: 9.5,
-      calloutPosition: "top",
-    },
+    highlight: "outlook-summary",
     options: [
       "因為分析師算錯算式，忘記今年賺很多",
       "因為股市看重未來：2027F 獲利預估腰斬回落至 6.4 元，且目標價 96 元離現價僅 +4.3% 空間",
@@ -919,13 +886,7 @@ export const QUESTIONS: QuizQuestion[] = [
       ],
       riskNote: "主要風險：全球運力過剩幅度超預期、燃油成本上升、地緣關稅衝擊貨量。",
     },
-    highlight: {
-      x: 74,
-      y: 78.5,
-      w: 22,
-      h: 9,
-      calloutPosition: "top",
-    },
+    highlight: "forecast-eps",
     options: [
       "8 倍",
       "12 倍",
@@ -951,7 +912,7 @@ export const QUESTIONS: QuizQuestion[] = [
     id: "L5-Q3",
     level: 5,
     type: "report",
-    stem: "閱讀左方「雲端生活網（8455）」報告：為什麼 2026E 營收從 50 億大增到 68 億，稅後 EPS 卻反而從 4.20 元衰退到 3.10 元？",
+    stem: "閱讀「雲端生活網（8455）」報告：為什麼 2026E 營收從 50 億大增到 68 億，稅後 EPS 卻反而從 4.20 元衰退到 3.10 元？",
     hint: "提示：仔細看財務摘要表第二行「毛利率」與摘要第二點的補貼費用變化！",
     report: {
       broker: "指南山投顧",
@@ -977,13 +938,7 @@ export const QUESTIONS: QuizQuestion[] = [
       ],
       riskNote: "主要風險：跨境電商價格戰延續、物流人力成本上升。",
     },
-    highlight: {
-      x: 3.5,
-      y: 70.5,
-      w: 93,
-      h: 8.5,
-      calloutPosition: "top",
-    },
+    highlight: "margin-row",
     options: [
       "因為公司把股票面額改小了",
       "因為靠大打價格戰與免運補貼衝營收，毛利率從 31.0% 暴跌到 21.5%，出現「增收不增利」",
@@ -1009,7 +964,7 @@ export const QUESTIONS: QuizQuestion[] = [
     id: "L5-Q4",
     level: 5,
     type: "report",
-    stem: "假設你在網路上看到別人轉貼左方這份舊報告喊「晶曜目標價 195 元快買！」，但你打開看盤軟體發現今天股價已經漲到 210 元，該如何判讀？",
+    stem: "假設你在網路上看到別人轉貼這份舊報告喊「晶曜目標價 195 元快買！」，但你打開看盤軟體發現今天股價已經漲到 210 元，該如何判讀？",
     hint: "提示：報告寫作時的股價是 150 元、目標價 195 元，現在已經 210 元囉！",
     report: {
       broker: "白股投顧研究部",
@@ -1035,13 +990,7 @@ export const QUESTIONS: QuizQuestion[] = [
       ],
       riskNote: "主要風險：終端伺服器拉貨遞延、晶圓代工報價調漲、匯率大幅波動。",
     },
-    highlight: {
-      x: 3.5,
-      y: 18.5,
-      w: 64,
-      h: 11,
-      calloutPosition: "bottom",
-    },
+    highlight: "price-context",
     options: [
       "既然評等寫買進，不管現在幾塊錢閉著眼睛買就對了",
       "現價 210 元已超越報告目標價 195 元，代表該報告預估的利多可能已反映，需確認是否有新基本面上修而非盲目追高",
@@ -1093,13 +1042,7 @@ export const QUESTIONS: QuizQuestion[] = [
       ],
       riskNote: "主要風險：北美新廠UL認證時程遞延、銅價等原物料上漲、政府標案預算變動。",
     },
-    highlight: {
-      x: 3.5,
-      y: 44,
-      w: 93,
-      h: 17,
-      calloutPosition: "top",
-    },
+    highlight: "thesis",
     options: [
       "只看「買進」跟「目標價 168 元」就歐印（All-in）全部身家",
       "把報告當作理解產業邏輯與假設的工具，持續追蹤「北美認證進度與毛利率」是否如預期達成",
@@ -1132,5 +1075,5 @@ export function getQuestionsByLevel(level: 1 | 2 | 3 | 4 | 5): QuizQuestion[] {
 }
 
 export function getQuestionById(id: string): QuizQuestion | undefined {
-  return QUESTIONS.find((q) => q.id === id);
+  return QUESTIONS.find((q) => q.id === id) ?? LEGACY_QUESTIONS.find((q) => q.id === id);
 }
