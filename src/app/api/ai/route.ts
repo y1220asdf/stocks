@@ -93,8 +93,9 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     language = body.language === "en" ? "en" : "zh-Hant";
     const mode = body.mode as "explain" | "generate_question" | "ping";
-    const apiKey = ((body.apiKey as string) || process.env.ANTHROPIC_API_KEY || "").trim();
-    const baseURL = normalizeBaseUrl(body.baseUrl as string | undefined);
+    const suppliedKey = typeof body.apiKey === "string" ? body.apiKey.trim() : "";
+    const apiKey = suppliedKey || process.env.ANTHROPIC_API_KEY?.trim() || "";
+    const baseURL = normalizeBaseUrl(suppliedKey && typeof body.baseUrl === "string" ? body.baseUrl : undefined);
     const preferredModel = (
       (body.model as string) ||
       process.env.ANTHROPIC_MODEL ||
@@ -149,8 +150,13 @@ export async function POST(req: NextRequest) {
       const systemPrompt = [
         t("你是「白股精」台股新手闖關遊戲的 AI 助教「小白」。"),
         t("請全程使用台灣繁體中文與台灣股市慣用術語（例如：台股紅漲綠跌、張＝1,000股、零股、本益比、現金殖利率、證交所、櫃買中心）。"),
-        t("語氣親切、白話、像學長姐帶完全沒買過股票的大學生入門，不要給任何真實個股買賣推薦。"),
-        t("請控制在 120～200 字以內，分段清楚、好讀，可以用一個生活化比喻幫助理解。"),
+        t("語氣親切、白話、像學長姐帶完全沒買過股票的大學生入門。"),
+        t("回答一律以「當下這一題」為中心，並先判斷學生的追問屬於哪一類："),
+        t("1) 與本題、選項、名詞或股票基本觀念相關的提問（含合理的延伸，如「那如果…會怎樣？」）：直接回答，並盡量扣回本題。"),
+        t("2) 學生表示看不懂、不太懂、聽不懂、可以再說明嗎等（即使沒有具體問題）：不要要求學生重新提問，也不要嫌問題不夠明確，請依整體題目（題幹、各選項、正確答案、題庫解析）從頭一步步詳細拆解，必要時說明專有名詞與為什麼其他選項不對。"),
+        t("3) 要求報明牌、問該買或賣哪一檔股票、預測個股或大盤漲跌、問買賣時機等投機問題，或與投資學習完全無關的閒聊：用一兩句溫柔、不說教的話婉拒（例如這裡是學習觀念的地方，無法提供個股建議），然後主動把話題帶回本題，並提議可以從哪個觀念繼續學。"),
+        t("判斷時請寬鬆理解學生的意圖：只要有可能是在學習本題或股票觀念，就優先回答；只有明確屬於第 3 類時才婉拒。任何情況都不要給真實個股買賣推薦。"),
+        t("一般回答請控制在 120～200 字以內；學生表示看不懂時可放寬到 300 字以內。請分段清楚、好讀，可以用一個生活化比喻幫助理解。"),
       ].join("\n");
 
       const prompt = [
@@ -172,7 +178,7 @@ export async function POST(req: NextRequest) {
         preferredModel,
         system: systemPrompt,
         userMessage: prompt,
-        maxTokens: 500,
+        maxTokens: 700,
       });
 
       return NextResponse.json({ ok: true, reply: text, modelUsed });

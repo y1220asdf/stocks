@@ -741,7 +741,7 @@ export function AITutorBox({
             color: "var(--muted)",
           }}
         >
-          {t("AI 助教小白（政大 Anthropic 接口）")}
+          {t("AI 助教小白")}
         </span>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           <button

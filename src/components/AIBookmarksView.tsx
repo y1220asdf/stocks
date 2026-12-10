@@ -55,8 +55,7 @@ export function AIBookmarksView({ onGoMap }: { onGoMap: () => void }) {
                 </div>
                 <p className="ai-bookmark-question">{t("題目：")}{stem}</p>
                 <h2>{bookmark.prompt}</h2>
-                <p className="ai-reply-text">{bookmark.answer}</p>
-              </article>
+                <p className="ai-reply-text">{bookmark.answer}</p>              </article>
             </li>
             );
           })}

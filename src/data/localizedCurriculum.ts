@@ -26,3 +26,4 @@ export function localizeQuestion(question: QuizQuestion, language: Language): Qu
 export function localizeLevel(level: LevelSpec, language: Language): LevelSpec {
   return language === "en" ? toEnglish(level) as LevelSpec : level;
 }
+
