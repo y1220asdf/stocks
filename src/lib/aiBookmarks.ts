@@ -41,6 +41,7 @@ function readBookmarks(snapshot: string): AIBookmark[] {
   }
 }
 
+// storage 通知其他分頁的變更。自訂事件則讓寫入資料的同一分頁也更新。
 function subscribe(listener: () => void) {
   function onStorage(event: StorageEvent) {
     if (event.key === STORAGE_KEY || event.key === null) listener();
@@ -63,6 +64,7 @@ export function useAIBookmarks() {
   return useMemo(() => readBookmarks(snapshot), [snapshot]);
 }
 
+// 同一題、同一問法可能得到不同回覆，因此判斷是否已收藏時也會比對回答。
 export function matchesAIBookmark(bookmark: AIBookmark, reply: AITutorReply) {
   return bookmark.questionId === reply.questionId && bookmark.prompt === reply.prompt &&
     bookmark.answer === reply.answer;

@@ -96,6 +96,7 @@ export function QuizSessionView({
   function handleConfirmSubmit() {
     if (selectedIdx === null || submitted) return;
     const isCorrect = selectedIdx === currentQ.answer;
+    // 作答紀錄保存原題，結算時才能依當下的語言重新顯示。
     const nextRecord: QuestionRunRecord = {
       question: originalQuestion,
       selectedOptionIndex: selectedIdx,
@@ -105,6 +106,7 @@ export function QuizSessionView({
     setConsecutiveCorrect((prev) => (isCorrect ? prev + 1 : 0));
     setSubmitted(true);
 
+    // AI 即時練習題沒有固定題庫 ID 可供日後查詢，因此不加入錯題紀錄。
     if (!isCorrect && !isSingleAIPractice) {
       onRecordWrongAnswer(originalQuestion, selectedIdx);
     }

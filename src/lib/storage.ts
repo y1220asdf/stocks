@@ -45,6 +45,7 @@ export function loadProgress(): GameProgress {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return INITIAL_PROGRESS;
+    // 補齊舊存檔缺少的欄位。今日漲幅只沿用同一天的數值。
     const parsed = JSON.parse(raw) as Partial<GameProgress>;
     const today = getTodayDateStr();
     return {

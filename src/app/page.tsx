@@ -65,6 +65,7 @@ export default function BaiGuJingApp() {
   const [localHasKey, setLocalHasKey] = useState(false);
 
   useEffect(() => {
+    // 等畫面載入到瀏覽器後才讀取本機進度，讓初始畫面和伺服器輸出一致。
     const loaded = loadProgress();
     setProgress(loaded);
 
@@ -118,6 +119,7 @@ export default function BaiGuJingApp() {
         addedAt: nowIso,
         status: "pending" as const,
       };
+      // 同一題再次答錯時更新原紀錄，讓它回到待複習狀態。
       if (existingIdx >= 0) {
         const copy = [...prev.wrongLog];
         copy[existingIdx] = nextEntry;
@@ -147,6 +149,7 @@ export default function BaiGuJingApp() {
           ? [...prev.clearedLevels, level]
           : prev.clearedLevels;
 
+      // 同一天重刷不累加連續天數。跨日後依昨天是否有學習決定續計或重算。
       let nextStreak = prev.streakDays;
       if (prev.lastStudyDate !== today) {
         if (prev.lastStudyDate === yesterday) {
@@ -226,6 +229,7 @@ export default function BaiGuJingApp() {
     const prevClearedThisLevel = progress.clearedLevels.includes(screen.level)
       ? (progress.highScores[screen.level] ?? 0)
       : 0;
+    // 作答畫面會加上本次得分，先扣除該關舊分數以免重複計入。
     const baseExcludingCurrent = Math.max(
       0,
       computeStockPrice(progress) - prevClearedThisLevel

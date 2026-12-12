@@ -968,6 +968,7 @@ a {
   }
 }
 
+/* 手機改用右側抽屜。斷點須和 TopHeader 用來關閉抽屜的媒體查詢一致。 */
 @media (width < 600px) {
   .site-header {
     position: relative;

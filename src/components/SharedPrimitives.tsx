@@ -200,11 +200,13 @@ export function TopHeader({
 
   useEffect(() => {
     if (!menuOpen) return;
+    // 斷點須和 globals.css 一致，切換成較寬的版面時要關閉抽屜並解除捲動限制。
     const phone = window.matchMedia("(width < 600px)");
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     drawerCloseRef.current?.focus();
 
+    // 抽屜開啟時讓 Tab 留在選單內。若另有原生對話框開啟，就交由它處理鍵盤操作。
     function handleKeyDown(event: KeyboardEvent) {
       if (event.defaultPrevented || document.querySelector("dialog[open]")) return;
       if (event.key === "Escape") {
@@ -657,6 +659,7 @@ export function AITutorBox({
   const bookmarks = useAIBookmarks();
   const savedBookmark = reply && bookmarks.find((item) => matchesAIBookmark(item, reply));
 
+  // 快捷提問和自由輸入共用這個入口，兩者都會附上題幹、選項與題庫解析。
   async function askAI(promptText: string) {
     const prompt = promptText.trim();
     setLoading(true);

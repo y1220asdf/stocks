@@ -18,6 +18,7 @@ const LanguageContext = createContext<LanguageContextValue>({
 });
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
+  // 伺服器與瀏覽器首次渲染都用繁中，等掛載後再套用上次選擇的語言。
   const [language, setLanguageState] = useState<Language>("zh-Hant");
 
   useEffect(() => {

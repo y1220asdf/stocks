@@ -37,6 +37,7 @@ export function AIBookmarksView({ onGoMap }: { onGoMap: () => void }) {
       ) : (
         <ul className="ai-bookmarks-list">
           {bookmarks.map((bookmark) => {
+            // 題庫找得到原題就依目前語言顯示。AI 臨時出題則沿用收藏時保存的題幹。
             const question = getQuestionById(bookmark.questionId);
             const stem = question ? localizeQuestion(question, language).stem : bookmark.questionStem;
             return (

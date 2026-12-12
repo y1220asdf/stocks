@@ -170,6 +170,7 @@ function StudySheet({ visual, showHighlight }: { visual: StudyVisual; showHighli
 export function QuestionStudyVisual({ question, submitted }: { question: QuizQuestion; submitted: boolean }) {
   const { t } = useLanguage();
   const dialog = useRef<HTMLDialogElement>(null);
+  // 新舊題庫的圖表與報告欄位不同。解析用的重點標示統一等交卷後再顯示。
   const visual = question.studyVisual;
   if (question.report) {
     return <ReportClippingPane report={question.report} highlight={question.highlight} showHighlight={submitted} />;

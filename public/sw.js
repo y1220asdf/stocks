@@ -1,5 +1,6 @@
 /* The game is delivered by one public HTML page plus immutable Next.js assets. */
 const CACHE_PREFIX = "baigujing-pwa-";
+// 需要淘汰離線資源時調整版本。啟用新版本時只清理本專案的舊快取。
 const CACHE_NAME = `${CACHE_PREFIX}2`;
 const HOME = "/";
 const PUBLIC_ASSETS = [
@@ -58,6 +59,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
+  // 首頁優先走網路取得新版；斷線或伺服器出錯時才回退到已備妥的離線首頁。
   if (request.mode === "navigate" && url.pathname === HOME) {
     const network = fetch(request);
     event.waitUntil(network.then(async (response) => {

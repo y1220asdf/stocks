@@ -1074,6 +1074,7 @@ export function getQuestionsByLevel(level: 1 | 2 | 3 | 4 | 5): QuizQuestion[] {
   return QUESTIONS.filter((q) => q.level === level);
 }
 
+// 正常闖關使用新版題庫。依 ID 回查時保留舊題，讓既有錯題和書籤仍能找到原題。
 export function getQuestionById(id: string): QuizQuestion | undefined {
   return QUESTIONS.find((q) => q.id === id) ?? LEGACY_QUESTIONS.find((q) => q.id === id);
 }

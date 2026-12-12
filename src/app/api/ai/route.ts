@@ -95,6 +95,7 @@ export async function POST(req: NextRequest) {
     const mode = body.mode as "explain" | "generate_question" | "ping";
     const suppliedKey = typeof body.apiKey === "string" ? body.apiKey.trim() : "";
     const apiKey = suppliedKey || process.env.ANTHROPIC_API_KEY?.trim() || "";
+    // 只有使用者提供自己的金鑰時才採用自訂網址，避免把伺服器金鑰送到自訂端點。
     const baseURL = normalizeBaseUrl(suppliedKey && typeof body.baseUrl === "string" ? body.baseUrl : undefined);
     const preferredModel = (
       (body.model as string) ||
@@ -127,6 +128,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, reply: text, modelUsed, baseUrl: baseURL });
     }
 
+    // 解析模式把題幹、選項與追問一起交給模型，在同一次請求產生回覆。
     if (mode === "explain") {
       const { stem, options, answer, selectedOptionIndex, explainFull, userQuestion } =
         body as {
@@ -227,6 +229,7 @@ export async function POST(req: NextRequest) {
         maxTokens: 800,
       });
 
+      // 模型可能仍回傳 Markdown 或前後說明。先取出 JSON，再檢查題目欄位。
       const cleaned = text
         .replace(/^```json\s*/i, "")
         .replace(/^```\s*/i, "")

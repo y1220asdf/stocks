@@ -8,6 +8,7 @@ type InstallPrompt = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
 
+// 開發環境停用安裝與 Service Worker，避免測試時讀到先前快取的程式碼。
 const PWA_ENABLED = process.env.NODE_ENV === "production";
 const standalone = "(display-mode: standalone)";
 
@@ -73,6 +74,7 @@ export function InstallAppButton() {
 
   useEffect(() => {
     if (!PWA_ENABLED || !window.isSecureContext) return;
+    // iOS 使用 Safari 的「加入主畫面」流程，網頁內只提供操作說明。
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
       (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     const isInstalled = window.matchMedia(standalone).matches ||
