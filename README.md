@@ -25,7 +25,7 @@ Chrome 或 Edge 可透過網址列的安裝圖示或「安裝白股精」按鈕�
 
 第一次請在線上開啟網站，等瀏覽器完成離線快取。之後可離線開啟網站、完成內建題目、查看解析和複習錯題。進度儲存在目前裝置。AI 助教、即時出題和 AI 連線測試需要網路。
 
-## 串接學校 Anthropic AI API
+## 串接 Anthropic AI API
 
 預設端口已設定為：`https://www.myai168.com/nccu/api/anthropic`
 
